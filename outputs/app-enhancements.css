@@ -1737,3 +1737,138 @@ body.light-mode .quest-modal .modalactions{
   html,.quest-modal{scroll-behavior:auto}
   .quest-modal-back.open .quest-modal{animation:none}
 }
+
+select{
+  min-height:40px;
+  padding:9px 36px 9px 12px;
+  border:1px solid rgba(164,145,214,.34);
+  border-radius:11px;
+  background-color:rgba(15,17,34,.96);
+  color:#eeeaff;
+  font:500 12px var(--font);
+  accent-color:#a47dff;
+  outline:none;
+  cursor:pointer;
+  transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+select:hover:not(:disabled){
+  border-color:rgba(181,150,255,.7);
+  background-color:rgba(25,21,47,.98);
+}
+select:focus-visible{
+  border-color:#b89aff;
+  box-shadow:0 0 0 3px rgba(157,112,255,.18),0 0 20px rgba(157,112,255,.14);
+}
+select:disabled{
+  cursor:not-allowed;
+  opacity:.62;
+}
+select option{
+  background:#151528;
+  color:#eeeaff;
+}
+select option:checked{
+  background:#63449e;
+  color:#fff;
+}
+body.light-mode select{
+  border-color:#d4cbe7;
+  background-color:#fff;
+  color:#29243c;
+}
+body.light-mode select:hover:not(:disabled){
+  border-color:#a992d8;
+  background-color:#faf7ff;
+}
+body.light-mode select option{
+  background:#fff;
+  color:#29243c;
+}
+@supports (appearance:base-select){
+  select,
+  select::picker(select){
+    appearance:base-select;
+  }
+  select{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  select::picker-icon{
+    color:#bba2ff;
+    transition:transform .18s ease;
+  }
+  select:open::picker-icon{
+    transform:rotate(180deg);
+  }
+  select::picker(select){
+    max-height:min(50vh,320px);
+    overflow-y:auto;
+    margin-block:7px;
+    padding:6px;
+    border:1px solid rgba(177,148,239,.4);
+    border-radius:14px;
+    background:linear-gradient(155deg,#1c1a32,#0d1020);
+    color:#eeeaff;
+    box-shadow:0 18px 48px rgba(0,0,0,.58),0 0 24px rgba(132,92,203,.16);
+    backdrop-filter:blur(16px);
+  }
+  select option{
+    min-height:38px;
+    padding:9px 11px;
+    border:1px solid transparent;
+    border-radius:9px;
+    background:transparent;
+    color:#ddd8ee;
+    transition:background-color .15s ease,color .15s ease;
+  }
+  select option:hover{
+    background:rgba(157,112,255,.15);
+    color:#fff;
+  }
+  select option:checked{
+    border-color:rgba(190,160,255,.28);
+    background:linear-gradient(110deg,rgba(132,91,211,.62),rgba(83,68,143,.55));
+    color:#fff;
+  }
+  select option::checkmark{
+    color:#d5c2ff;
+  }
+  body.light-mode select::picker(select){
+    border-color:#d8ccec;
+    background:linear-gradient(155deg,#fff,#f5f0ff);
+    color:#29243c;
+    box-shadow:0 16px 42px rgba(43,31,76,.2);
+  }
+  body.light-mode select option{
+    color:#514966;
+  }
+  body.light-mode select option:hover{
+    background:#eee7fb;
+    color:#29243c;
+  }
+  body.light-mode select option:checked{
+    background:linear-gradient(110deg,#e7dcff,#f3edff);
+    color:#352658;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  select,
+  select::picker-icon,
+  select option{
+    transition:none;
+  }
+}
+.landing-reveal,.landing-reveal.is-visible{
+  opacity:1;
+  filter:none;
+  transform:none;
+  transition:none;
+}
+.landing-main>.landing-copy,.landing-main>.landing-visual{
+  transform:none;
+  will-change:auto;
+}
+.landing-copy>*,.landing-visual,.landing-screen:after{
+  animation:none;
+}

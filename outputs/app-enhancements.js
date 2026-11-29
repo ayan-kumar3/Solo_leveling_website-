@@ -2393,6 +2393,7 @@
       appBackgroundVideo.pause();
       return;
     }
+    configureBackgroundVideo(appBackgroundVideo);
     appBackgroundVideo.play().catch((error) => {
       if (error.name !== "AbortError")
         console.error("App background video playback failed.", error);
@@ -2404,26 +2405,15 @@
   else reducedMotionQuery.addListener(syncAppBackgroundPlayback);
   const coarsePointerQuery = matchMedia("(pointer: coarse)");
   const landingBackgroundVideo = $("#landing-background-video", landingScreen);
-  const backgroundVideos = [appBackgroundVideo, landingBackgroundVideo];
-  const networkConnection = navigator.connection || {};
-  function configureBackgroundVideoQuality() {
-    const use4k =
-      window.innerWidth >= 1440 &&
-      !networkConnection.saveData &&
-      networkConnection.effectiveType !== "slow-2g" &&
-      networkConnection.effectiveType !== "2g";
-    backgroundVideos.forEach((video) => {
-      const source = video?.querySelector("source");
-      const nextSrc = use4k
-        ? source?.dataset.highSrc
-        : source?.dataset.standardSrc;
-      if (source && source.getAttribute("src") !== nextSrc) {
-        source.setAttribute("src", nextSrc);
-        video.load();
-      }
-    });
+  function configureBackgroundVideo(video) {
+    const source = video?.querySelector("source");
+    const nextSrc = source?.dataset.standardSrc;
+    if (source && nextSrc && source.getAttribute("src") !== nextSrc) {
+      source.setAttribute("src", nextSrc);
+      video.preload = "auto";
+      video.load();
+    }
   }
-  configureBackgroundVideoQuality();
   let smoothTargetY = window.scrollY,
     smoothCurrentY = window.scrollY,
     expectedScrollY = window.scrollY,
@@ -2652,25 +2642,6 @@
     });
   }
 
-  const landingRevealElements =
-    landingScreen.querySelectorAll(".landing-reveal");
-  if (!reducedMotionQuery.matches && "IntersectionObserver" in window) {
-    const revealObserver = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            revealObserver.unobserve(entry.target);
-          }
-        }),
-      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
-    );
-    landingRevealElements.forEach((element) => revealObserver.observe(element));
-  } else {
-    landingRevealElements.forEach((element) =>
-      element.classList.add("is-visible"),
-    );
-  }
   function showLanding() {
     landingScreen.hidden = false;
     authScreen.hidden = true;
@@ -2680,6 +2651,7 @@
     document.body.classList.add("landing-active");
     document.documentElement.classList.add("landing-mode");
     appRoot.setAttribute("aria-hidden", "true");
+    configureBackgroundVideo(landingBackgroundVideo);
     syncLandingVideoPlayback();
     syncScrollState();
   }
@@ -2689,6 +2661,7 @@
       landingBackgroundVideo.pause();
       return;
     }
+    configureBackgroundVideo(landingBackgroundVideo);
     landingBackgroundVideo.play().catch((error) => {
       if (error.name !== "AbortError")
         console.error("Landing background video playback failed.", error);
