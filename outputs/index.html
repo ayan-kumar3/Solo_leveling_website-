@@ -1021,7 +1021,7 @@
         tabindex="-1"
         aria-hidden="true"
       >
-        <source src="assets/dashboard-background-loop-1080p.mp4?v=seamless-1" type="video/mp4" />
+        <source data-standard-src="assets/dashboard-background-loop-1080p.mp4?v=seamless-1" data-high-src="assets/dashboard-background-4k.mp4?v=quest-rules-4k-1" type="video/mp4" />
       </video>
       <aside class="side" id="sidebar">
         <div class="brand">
@@ -1491,7 +1491,7 @@
         $("#quests").innerHTML = state.quests
           .map(
             (q, i) =>
-              `<div class="quest ${q.done ? "done" : ""}"><button class="check" aria-label="${q.done ? "Undo" : "Complete"} ${esc(q.name)}" data-q="${i}"><svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="2"><path d="m3 8 3 3 7-7"/></svg></button><div class="qtext"><strong>${esc(q.name)}</strong><small>${esc(q.meta)}</small></div><span class="reward">✦ ${q.xp} XP</span></div>`,
+              `<div class="quest ${q.done ? "done" : ""}"><button class="check" aria-label="${q.done ? "Undo" : "Complete"} ${esc(q.name)}" data-q="${i}"><svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="2"><path d="m3 8 3 3 7-7"/></svg></button><div class="qtext"><strong>${esc(q.name)}</strong><small>${esc(q.meta)} · ${q.questType === "daily" ? "Daily quest · repeats each day" : "Side quest · one-time"}</small></div><span class="reward">✦ ${q.xp} XP</span></div>`,
           )
           .join("");
         const renderGoals = (type, title) => {
@@ -1779,9 +1779,9 @@
         renderPage("Dashboard");
       })();
     </script>
-    <link rel="stylesheet" href="app-enhancements.css?v=ai-quest-dashboard-loop-4" />
+    <link rel="stylesheet" href="app-enhancements.css?v=quest-rules-4k-1" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js?v=supabase-auth-3"></script>
-    <script src="app-enhancements.js?v=quest-provider-ui-2"></script>
+    <script src="app-enhancements.js?v=quest-rules-4k-1"></script>
   </body>
 </html>

@@ -5,10 +5,9 @@
   );
   if (
     enhancementCss &&
-    !enhancementCss.href.includes("v=ai-quest-dashboard-loop-4")
+    !enhancementCss.href.includes("v=quest-rules-4k-1")
   )
-    enhancementCss.href =
-      "app-enhancements.css?v=ai-quest-dashboard-loop-4";
+    enhancementCss.href = "app-enhancements.css?v=quest-rules-4k-1";
   const host = document.querySelector("#pageview"),
     nav = document.querySelector("#nav");
   if (!host || !nav) return;
@@ -52,6 +51,15 @@
   let questAssessmentSession = 0;
   const questAssessmentRequests = new Map();
   const questAICategories = ["easy", "medium", "tough"];
+  const questRewardBands = {
+    daily: { easy: [10, 20], medium: [21, 35], tough: [36, 50] },
+    side: { easy: [15, 35], medium: [36, 70], tough: [71, 120] },
+  };
+  const categoryLabel = (category) =>
+    category === "tough" || category === "Tough"
+      ? "Hard"
+      : String(category || "Easy")[0].toUpperCase() +
+        String(category || "Easy").slice(1);
   const createEmptyState = () => ({
     xp: 0,
     level: 1,
@@ -121,19 +129,40 @@
       ? value.quests.map((quest) => {
           if (!quest || typeof quest !== "object" || Array.isArray(quest))
             throw new Error("Supabase returned an invalid task.");
+          const questType = quest.questType === "daily" ? "daily" : "side";
+          const completedOn =
+            typeof quest.completedOn === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(quest.completedOn)
+              ? quest.completedOn
+              : "";
+          const aiCategory = questAICategories.includes(quest.aiCategory)
+            ? quest.aiCategory
+            : "";
           return {
             ...quest,
             name: String(quest.name || "").trim(),
             meta: String(quest.meta || "Personal task"),
-            xp: nonnegativeNumber(quest.xp),
-            done: Boolean(quest.done),
-            rewarded: Boolean(quest.rewarded || quest.done),
-            aiCategory: questAICategories.includes(quest.aiCategory)
-              ? quest.aiCategory
-              : "",
+            questType,
+            completedOn,
+            xp: Math.round(nonnegativeNumber(quest.xp)),
+            done:
+              questType === "daily"
+                ? completedOn === dayKey()
+                : Boolean(quest.done),
+            rewarded:
+              questType === "daily"
+                ? completedOn === dayKey()
+                : Boolean(quest.rewarded || quest.done),
+            aiCategory,
             aiReason:
               typeof quest.aiReason === "string"
                 ? quest.aiReason.slice(0, 240)
+                : "",
+            assessmentSource:
+              quest.assessmentSource === "ai" || aiCategory ? "ai" : "local",
+            aiProvider:
+              quest.aiProvider === "gemini" || quest.aiProvider === "groq"
+                ? quest.aiProvider
                 : "",
           };
         })
@@ -231,6 +260,17 @@
   const dateKey = (d) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const dayKey = () => dateKey(new Date());
+  let dailyQuestRefreshTimer = null;
+  function scheduleDailyQuestRefresh() {
+    clearTimeout(dailyQuestRefreshTimer);
+    if (!state.quests.some((quest) => quest.questType === "daily")) return;
+    const tomorrow = new Date();
+    tomorrow.setHours(24, 0, 0, 100);
+    dailyQuestRefreshTimer = setTimeout(
+      () => draw(),
+      Math.max(0, tomorrow.getTime() - Date.now()),
+    );
+  }
   let goalEditIndex = null;
   function trackXP(delta) {
     state.xpHistory = state.xpHistory || {};
@@ -391,16 +431,34 @@
   }
   function toggleQuest(quest) {
     if (!quest) return;
-    quest.done = !quest.done;
+    if (quest.questType === "daily") {
+      if (quest.completedOn === dayKey()) {
+        toast("Daily quest already completed today");
+        return;
+      }
+      quest.completedOn = dayKey();
+      quest.done = true;
+    } else {
+      quest.done = !quest.done;
+    }
     state.questsDone = state.quests.filter((item) => item.done).length;
-    if (quest.done && !quest.rewarded) {
+    if (
+      quest.done &&
+      (quest.questType === "daily" || !quest.rewarded)
+    ) {
       const earned = Math.round(
         quest.xp * (1 + (state.streakBonusPct || 0) / 100),
       );
-      quest.rewarded = true;
+      quest.rewarded = quest.questType !== "daily";
       quest.earnedXP = earned;
       xpAdd(earned);
-      feed("Quest cleared: " + quest.name + " · +" + earned + " XP");
+      feed(
+        (quest.questType === "daily" ? "Daily quest cleared: " : "Quest cleared: ") +
+          quest.name +
+          " · +" +
+          earned +
+          " XP",
+      );
       toast(`Quest cleared · +${earned} XP`);
     } else {
       toast(
@@ -457,7 +515,7 @@
       taskButton.type = "button";
       taskButton.id = "add-task";
       taskButton.className = "secondary";
-      taskButton.textContent = "＋ New task";
+      taskButton.textContent = "＋ New quest";
       taskButton.onclick = () => questDialog();
       greeting.append(actions);
       actions.append(goalButton, taskButton);
@@ -727,7 +785,7 @@
     );
   }
   function questsView() {
-    return `<h1>Quest Board</h1><p class="intro">A practical mission board for the actions that move your goals forward.</p><div class="tools"><button class="primary" data-new-quest>＋ Add task</button><input id="quest-search-pro" placeholder="Find a task…"><select id="quest-state-filter"><option value="all">All tasks</option><option value="active">Active</option><option value="done">Completed</option></select><select id="quest-sort-pro"><option value="default">Sort: current order</option><option value="reward">Sort: XP reward</option><option value="name">Sort: name</option></select></div><div id="quests-pro" class="card"></div><div class="card"><div class="cardhead"><div><h3>Side-quest goals</h3><p>Bigger milestones that stay connected to your progress.</p></div></div><div id="side-quest-goals"></div></div>`;
+    return `<h1>Quest Board</h1><p class="intro">Daily quests are repeatable and reward once per day. Side quests are optional one-time missions. AI estimates effort and XP; every quest reward is capped by its type and difficulty.</p><div class="tools"><button class="primary" data-new-quest>＋ Add quest</button><input id="quest-search-pro" placeholder="Find a quest…"><select id="quest-state-filter"><option value="all">All quests</option><option value="active">Active</option><option value="done">Completed</option></select><select id="quest-sort-pro"><option value="default">Sort: current order</option><option value="reward">Sort: XP reward</option><option value="name">Sort: name</option></select></div><div id="quests-pro" class="card"></div><div class="card"><div class="cardhead"><div><h3>Side-quest goals</h3><p>Bigger milestones that stay connected to your progress.</p></div></div><div id="side-quest-goals"></div></div>`;
   }
   function paintSideQuestGoals() {
     const box = $("#side-quest-goals");
@@ -771,7 +829,7 @@
       ? list
           .map(
             (x) =>
-              `<div class="rowline"><button class="check ${x.done ? "done" : ""}" data-qtoggle="${x.i}" aria-label="Mark ${x.done ? "active" : "complete"}"><svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="2"><path d="m3 8 3 3 7-7"/></svg></button><div class="fill"><strong style="font-size:11px">${esc(x.name)}</strong><small style="display:block;color:#858ba7;margin-top:4px">${esc(x.meta)}${x.due ? " · Due " + dateShort(x.due) : ""} · ${esc(x.effort || classifyEffort(x.name, x.meta, x.minutes))}${questAICategories.includes(x.aiCategory) ? " · AI " + esc(x.aiCategory[0].toUpperCase() + x.aiCategory.slice(1)) : ""}</small></div><span class="reward">✦ ${x.xp} XP</span><button class="mini-action" data-qedit="${x.i}">Edit</button><button class="mini-action" data-qremove="${x.i}">×</button></div>`,
+              `<div class="rowline"><button class="check ${x.done ? "done" : ""}" data-qtoggle="${x.i}" aria-label="Mark ${x.done ? "active" : "complete"}"><svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="2"><path d="m3 8 3 3 7-7"/></svg></button><div class="fill"><strong style="font-size:11px">${esc(x.name)}</strong><small style="display:block;color:#858ba7;margin-top:4px">${x.questType === "daily" ? "Daily · resets each day" : "Side quest · one-time"}${x.meta ? " · " + esc(x.meta) : ""}${x.due ? " · Due " + dateShort(x.due) : ""} · ${x.assessmentSource === "ai" ? "AI" : "Local"} · ${esc(categoryLabel(x.aiCategory || x.effort || classifyEffort(x.name, x.meta, x.minutes)))}</small></div><span class="reward">✦ ${x.xp} XP</span><button class="mini-action" data-qedit="${x.i}">Edit</button><button class="mini-action" data-qremove="${x.i}">×</button></div>`,
           )
           .join("")
       : '<div class="empty">No quests match these filters.</div>';
@@ -820,21 +878,49 @@
       firstDay = dateKey(days[0]),
       lastDay = dateKey(days[6]),
       outsideWeek = items.filter(
-        (q) => q.due && (q.due < firstDay || q.due > lastDay),
+        (q) =>
+          q.questType !== "daily" &&
+          q.due &&
+          (q.due < firstDay || q.due > lastDay),
       ),
-      unscheduled = items.filter((q) => !q.due);
+      unscheduled = items.filter(
+        (q) => q.questType !== "daily" && !q.due,
+      );
     let calendar = days
       .map((d) => {
         let key = dateKey(d),
-          list = items.filter((q) => q.due === key);
-        return `<div class="calendar-day${key === firstDay ? " is-today" : ""}"><div class="dayname${key === firstDay ? " is-today" : ""}"><span>${new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(d).toUpperCase()}</span><small>${dateShort(key)}</small></div><div class="daytasks">${list.length ? list.map((q) => `<button type="button" class="event planner-event" data-planner-toggle="${q.i}" aria-pressed="${q.done}"><span style="color:${q.done ? "#70d7b1" : "#ae88ff"}">${q.done ? "✓" : "◈"}</span><b>${esc(q.name)}</b><small>${q.xp} XP ${q.done ? "· cleared" : "· click to complete"}</small></button>`).join("") : '<span class="planner-empty-day">No tasks planned</span>'}</div></div>`;
+          list = [
+            ...items
+              .filter((q) => q.questType === "daily")
+              .map((q) => ({
+                ...q,
+                done: key === firstDay && q.done,
+                plannerPreview: key !== firstDay,
+              })),
+            ...items.filter(
+              (q) => q.questType !== "daily" && q.due === key,
+            ),
+          ];
+        return `<div class="calendar-day${key === firstDay ? " is-today" : ""}"><div class="dayname${key === firstDay ? " is-today" : ""}"><span>${new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(d).toUpperCase()}</span><small>${dateShort(key)}</small></div><div class="daytasks">${list.length ? list.map((q) => {
+          const label =
+            q.questType === "daily"
+              ? q.plannerPreview
+                ? "repeats daily"
+                : q.done
+                  ? "cleared today"
+                  : "click to complete"
+              : q.done
+                ? "cleared"
+                : "click to complete";
+          return `<button type="button" class="event planner-event" data-planner-toggle="${q.i}" aria-pressed="${q.done}" ${q.plannerPreview ? "disabled" : ""}><span style="color:${q.done ? "#70d7b1" : "#ae88ff"}">${q.done ? "✓" : "◈"}</span><b>${esc(q.name)}</b><small>${q.xp} XP · ${label}</small></button>`;
+        }).join("") : '<span class="planner-empty-day">No tasks planned</span>'}</div></div>`;
       })
       .join("");
     let outside = outsideWeek.length
-      ? `<div class="card planner-outside"><div class="cardhead"><div><h3>Outside this week</h3><p>Scheduled quests beyond these seven days</p></div><span class="pill">${outsideWeek.length}</span></div><div class="planner-outside-list">${outsideWeek.map((q) => `<button type="button" class="event planner-event planner-outside-event" data-planner-toggle="${q.i}" aria-pressed="${q.done}"><time>${dateShort(q.due)}</time><span style="color:${q.done ? "#70d7b1" : "#ae88ff"}">${q.done ? "✓" : "◈"}</span><b>${esc(q.name)}</b><small>${q.xp} XP ${q.done ? "· cleared" : "· click to complete"}</small></button>`).join("")}</div></div>`
+      ? `<div class="card planner-outside"><div class="cardhead"><div><h3>Outside this week</h3><p>Scheduled side quests beyond these seven days</p></div><span class="pill">${outsideWeek.length}</span></div><div class="planner-outside-list">${outsideWeek.map((q) => `<button type="button" class="event planner-event planner-outside-event" data-planner-toggle="${q.i}" aria-pressed="${q.done}"><time>${dateShort(q.due)}</time><span style="color:${q.done ? "#70d7b1" : "#ae88ff"}">${q.done ? "✓" : "◈"}</span><b>${esc(q.name)}</b><small>${q.xp} XP ${q.done ? "· cleared" : "· click to complete"}</small></button>`).join("")}</div></div>`
       : "";
     const unscheduledCard = unscheduled.length
-      ? `<div class="card planner-outside"><div class="cardhead"><div><h3>Tasks without a date</h3><p>Add a due date to place a task on the calendar.</p></div><span class="pill">${unscheduled.length}</span></div><div class="planner-outside-list">${unscheduled.map((q) => `<button type="button" class="event planner-event" data-planner-toggle="${q.i}" aria-pressed="${q.done}"><span style="color:${q.done ? "#70d7b1" : "#ae88ff"}">${q.done ? "✓" : "◈"}</span><b>${esc(q.name)}</b><small>${q.xp} XP ${q.done ? "· cleared" : "· click to complete"}</small></button>`).join("")}</div></div>`
+      ? `<div class="card planner-outside"><div class="cardhead"><div><h3>Side quests without a date</h3><p>Add a due date to place a side quest on the calendar.</p></div><span class="pill">${unscheduled.length}</span></div><div class="planner-outside-list">${unscheduled.map((q) => `<button type="button" class="event planner-event" data-planner-toggle="${q.i}" aria-pressed="${q.done}"><span style="color:${q.done ? "#70d7b1" : "#ae88ff"}">${q.done ? "✓" : "◈"}</span><b>${esc(q.name)}</b><small>${q.xp} XP ${q.done ? "· cleared" : "· click to complete"}</small></button>`).join("")}</div></div>`
       : "";
     const dailyGoals = state.goals
       .map((goal, index) => ({ goal, index }))
@@ -845,7 +931,7 @@
     const goalSection = (title, items) =>
       `<div class="card"><div class="cardhead"><div><h3>${title}</h3><p>Keep your goals visible while you plan.</p></div></div>${items.length ? items.map(({ goal, index }) => goalCardMarkup(goal, index, "data-planner-goal-progress")).join("") : '<div class="empty">No goals in this section yet.</div>'}</div>`;
     const activeTasks = items.filter((q) => !q.done).length;
-    return `<div class="planner-header"><div><span class="page-kicker">PLAN WITH INTENTION</span><h1>Week Planner</h1><p class="intro">Plan the next seven days with a realistic view of your tasks and goals.</p></div><div class="planner-header-actions"><span class="pill"><strong>${activeTasks}</strong> active ${activeTasks === 1 ? "task" : "tasks"}</span><button class="primary" data-new-quest>＋ Add task</button></div></div><section class="card planner-calendar-card" aria-label="Seven-day schedule"><div class="planner-calendar-head"><div><span class="page-kicker">YOUR NEXT 7 DAYS</span><h2>Weekly schedule</h2></div><span class="planner-week-count">${items.length} ${items.length === 1 ? "task" : "tasks"} total</span></div><div class="planner-calendar">${calendar}</div></section>${outside}${unscheduledCard}${goalSection("Daily goals", dailyGoals)}${goalSection("Side-quest goals", sideGoals)}`;
+    return `<div class="planner-header"><div><span class="page-kicker">PLAN WITH INTENTION</span><h1>Week Planner</h1><p class="intro">Daily quests repeat across the week; future-day entries are previews. Complete a daily quest from today once per local day.</p></div><div class="planner-header-actions"><span class="pill"><strong>${activeTasks}</strong> active ${activeTasks === 1 ? "quest" : "quests"}</span><button class="primary" data-new-quest>＋ Add quest</button></div></div><section class="card planner-calendar-card" aria-label="Seven-day schedule"><div class="planner-calendar-head"><div><span class="page-kicker">YOUR NEXT 7 DAYS</span><h2>Weekly schedule</h2></div><span class="planner-week-count">${items.length} ${items.length === 1 ? "quest" : "quests"} total</span></div><div class="planner-calendar">${calendar}</div></section>${outside}${unscheduledCard}${goalSection("Daily goals", dailyGoals)}${goalSection("Side-quest goals", sideGoals)}`;
   }
   function progressView() {
     let done = state.quests.filter((q) => q.done).length,
@@ -935,6 +1021,13 @@
     $("#close-notice").onclick = () => box.remove();
   }
   function draw() {
+    scheduleDailyQuestRefresh();
+    const today = dayKey();
+    state.quests.forEach((quest) => {
+      if (quest.questType === "daily")
+        quest.done = quest.completedOn === today;
+    });
+    state.questsDone = state.quests.filter((quest) => quest.done).length;
     let views = {
       Dashboard: homeMarkup,
       "My Goals": goalsView(),
@@ -1007,13 +1100,18 @@
     let score = Math.min(10, m / 30 + (hard ? 2 : 0) - (easy ? 1 : 0));
     return score >= 6 ? "Tough" : score >= 2.4 ? "Medium" : "Easy";
   }
-  function estimateQuestXP(title, details, minutes) {
-    let effort = classifyEffort(title, details, minutes);
-    return effort === "Tough" ? 120 : effort === "Medium" ? 70 : 35;
+  function estimateQuestXP(title, details, minutes, questType = "side", category) {
+    const type = questType === "daily" ? "daily" : "side";
+    const effortCategory = questAICategories.includes(category)
+      ? category
+      : classifyEffort(title, details, minutes).toLowerCase();
+    const [minimum, maximum] = questRewardBands[type][effortCategory];
+    return Math.round((minimum + maximum) / 2);
   }
   function requestQuestAssessment(payload) {
     const key = JSON.stringify([
       payload.provider,
+      payload.questType,
       payload.title,
       payload.description,
       payload.minutes,
@@ -1027,16 +1125,30 @@
           throw new Error("Assessment unavailable.");
         const keys = Object.keys(data).sort();
         if (
-          keys.length !== 2 ||
+          keys.length !== 4 ||
           keys[0] !== "category" ||
-          keys[1] !== "reason" ||
+          keys[1] !== "provider" ||
+          keys[2] !== "reason" ||
+          keys[3] !== "recommendedXP" ||
           !questAICategories.includes(data.category) ||
+          (data.provider !== "gemini" && data.provider !== "groq") ||
           typeof data.reason !== "string" ||
           !data.reason.trim() ||
-          data.reason.trim().length > 240
+          data.reason.trim().length > 240 ||
+          typeof data.recommendedXP !== "number" ||
+          !Number.isInteger(data.recommendedXP)
         )
           throw new Error("Assessment unavailable.");
-        return { category: data.category, reason: data.reason.trim() };
+        const [minimum, maximum] =
+          questRewardBands[payload.questType][data.category];
+        if (data.recommendedXP < minimum || data.recommendedXP > maximum)
+          throw new Error("Assessment unavailable.");
+        return {
+          category: data.category,
+          reason: data.reason.trim(),
+          recommendedXP: data.recommendedXP,
+          provider: data.provider,
+        };
       });
     questAssessmentRequests.set(key, request);
     request.then(
@@ -1063,36 +1175,57 @@
           : null,
       title = $("#quest-title-input").value.trim(),
       description = $("#quest-desc-input").value.trim(),
-      minutes = Math.max(5, +$("#quest-minutes-input").value || 30);
+      minutes = Math.min(
+        600,
+        Math.max(5, Math.round(+$("#quest-minutes-input").value || 30)),
+      ),
+      questType = $("#quest-type-input").value === "daily" ? "daily" : "side";
     if (!title) return;
     if (raw !== "" && !old) return;
     if (!old && box.dataset.assessmentState === "pending") {
       toast("Wait for the AI assessment to finish, or try again.");
       return;
     }
+    const assessment =
+      !old && box.dataset.assessmentState === "ready"
+        ? {
+            category: box.dataset.aiCategory,
+            reason: box.dataset.aiReason || "",
+            recommendedXP: Number(box.dataset.aiXP),
+          }
+        : null;
+    const selectedCategory = old?.aiCategory
+      ? $("#quest-ai-category-edit").value
+      : assessment?.category;
+    const category = questAICategories.includes(selectedCategory)
+      ? selectedCategory
+      : null;
     const obj = {
       name: title,
       meta: description || "Personal quest",
       minutes,
-      effort: classifyEffort(title, description, minutes),
-      xp: estimateQuestXP(title, description, minutes),
+      effort: category || classifyEffort(title, description, minutes),
+      xp:
+        assessment && Number.isInteger(assessment.recommendedXP)
+          ? assessment.recommendedXP
+          : estimateQuestXP(title, description, minutes, questType, category),
+      questType,
+      completedOn: old?.completedOn || "",
       done: !!old?.done,
+      rewarded: Boolean(old?.rewarded || old?.done),
+      assessmentSource: category ? "ai" : "local",
+      aiProvider: assessment?.provider || old?.aiProvider || "",
       due: $("#quest-due-input").value,
     };
     if (old?.aiCategory) {
-      const correctedCategory = $("#quest-ai-category-edit").value;
-      obj.aiCategory = questAICategories.includes(correctedCategory)
-        ? correctedCategory
-        : old.aiCategory;
+      obj.aiCategory = category || old.aiCategory;
       obj.aiReason =
-        obj.aiCategory === old.aiCategory ? old.aiReason || "" : "";
-    } else if (
-      !old &&
-      box.dataset.assessmentState === "ready" &&
-      questAICategories.includes(box.dataset.aiCategory)
-    ) {
-      obj.aiCategory = box.dataset.aiCategory;
-      obj.aiReason = box.dataset.aiReason || "";
+        obj.aiCategory === old.aiCategory
+          ? old.aiReason || ""
+          : "Category adjusted by you.";
+    } else if (assessment && category) {
+      obj.aiCategory = category;
+      obj.aiReason = assessment.reason;
     }
     if (old) {
       Object.assign(old, obj);
@@ -1115,7 +1248,33 @@
     if (!box) {
       document.body.insertAdjacentHTML(
         "beforeend",
-        `<div class="quest-modal-back" id="quest-modal"><section class="quest-modal" role="dialog" aria-modal="true" aria-labelledby="quest-modal-title"><div class="quest-modal-glow" aria-hidden="true"></div><h2 id="quest-modal-title">New task</h2><form id="quest-form"><div class="field"><label for="quest-title-input">TASK NAME</label><input id="quest-title-input" maxlength="64" required placeholder="e.g. Review chapter notes"></div><div class="field"><label for="quest-desc-input">DETAILS</label><input id="quest-desc-input" maxlength="90" placeholder="What does completion look like?"></div><div class="quest-ai-panel" id="quest-ai-panel" data-state="idle"><div class="quest-ai-heading"><div><span class="quest-ai-kicker">AI TASK ASSESSMENT</span><strong>Choose your assistant</strong></div><span class="quest-ai-secure">PRIVATE &amp; SECURE</span></div><div class="quest-ai-provider-grid" role="group" aria-label="Preferred AI provider"><button type="button" class="quest-ai-provider" data-ai-provider="gemini" aria-pressed="true"><span class="quest-ai-provider-icon gemini" aria-hidden="true">✦</span><span class="quest-ai-provider-copy"><strong>Gemini</strong><small>Thoughtful analysis</small></span><span class="quest-ai-provider-check" aria-hidden="true">✓</span></button><button type="button" class="quest-ai-provider" data-ai-provider="groq" aria-pressed="false"><span class="quest-ai-provider-icon groq" aria-hidden="true">ϟ</span><span class="quest-ai-provider-copy"><strong>Groq</strong><small>Fast alternative</small></span><span class="quest-ai-provider-check" aria-hidden="true">✓</span></button></div><p class="quest-ai-provider-note">Your choice is tried first; the other provider is the backup.</p><div class="quest-ai-status-row"><span class="quest-ai-spinner" aria-hidden="true"></span><strong id="quest-ai-status">Add task details to get an effort suggestion.</strong></div><span class="quest-ai-category" id="quest-ai-category" hidden></span><p class="quest-ai-reason" id="quest-ai-reason" hidden></p><button type="button" class="quest-ai-retry" id="quest-ai-retry" hidden>Retry assessment</button></div><div class="field quest-ai-edit-field" id="quest-ai-edit-field" hidden><label for="quest-ai-category-edit">AI CATEGORY · YOU CAN CORRECT THIS</label><select id="quest-ai-category-edit"><option value="easy">Easy</option><option value="medium">Medium</option><option value="tough">Tough</option></select><small id="quest-ai-edit-reason"></small></div><div class="field"><label for="quest-minutes-input">ESTIMATED TIME (MINUTES)</label><input id="quest-minutes-input" type="number" min="5" max="600" step="5" value="30"><small id="quest-effort-hint" style="display:block;color:#aaa4c2;margin-top:6px">Effort estimate updates automatically from the task details.</small></div><div class="field"><label for="quest-due-input">DUE DATE</label><input id="quest-due-input" type="date"></div><div class="modalactions"><button type="button" class="secondary" id="quest-cancel">Cancel</button><button class="primary">Save task</button></div></form></section></div>`,
+        `<div class="quest-modal-back" id="quest-modal">
+          <section class="quest-modal" role="dialog" aria-modal="true" aria-labelledby="quest-modal-title">
+            <div class="quest-modal-glow" aria-hidden="true"></div>
+            <h2 id="quest-modal-title">New quest</h2>
+            <form id="quest-form">
+              <div class="field"><label for="quest-title-input">QUEST NAME</label><input id="quest-title-input" maxlength="64" required placeholder="e.g. Review chapter notes"></div>
+              <div class="field"><label for="quest-desc-input">WHAT DOES COMPLETION LOOK LIKE?</label><input id="quest-desc-input" maxlength="90" placeholder="Describe the outcome you want to achieve"></div>
+              <div class="field"><label for="quest-type-input">QUEST TYPE</label><select id="quest-type-input"><option value="daily">Daily quest · repeatable</option><option value="side">Side quest · one-time</option></select><small>Daily quests reset each day and can earn XP once daily. Side quests are optional missions that pay once.</small></div>
+              <div class="quest-ai-panel" id="quest-ai-panel" data-state="idle">
+                <div class="quest-ai-heading"><div><span class="quest-ai-kicker">AI EFFORT &amp; XP ASSESSMENT</span><strong>Choose your assistant</strong></div><span class="quest-ai-secure">PRIVATE &amp; SECURE</span></div>
+                <div class="quest-ai-provider-grid" role="group" aria-label="Preferred AI provider">
+                  <button type="button" class="quest-ai-provider" data-ai-provider="gemini" aria-pressed="true"><span class="quest-ai-provider-icon gemini" aria-hidden="true">✦</span><span class="quest-ai-provider-copy"><strong>Gemini</strong><small>Thoughtful analysis</small></span><span class="quest-ai-provider-check" aria-hidden="true">✓</span></button>
+                  <button type="button" class="quest-ai-provider" data-ai-provider="groq" aria-pressed="false"><span class="quest-ai-provider-icon groq" aria-hidden="true">ϟ</span><span class="quest-ai-provider-copy"><strong>Groq</strong><small>Fast alternative</small></span><span class="quest-ai-provider-check" aria-hidden="true">✓</span></button>
+                </div>
+                <p class="quest-ai-provider-note">Your choice is tried first; the other provider is the backup.</p>
+                <div class="quest-ai-status-row"><span class="quest-ai-spinner" aria-hidden="true"></span><strong id="quest-ai-status">Add a title and details for an AI difficulty and XP estimate.</strong></div>
+                <span class="quest-ai-category" id="quest-ai-category" hidden></span>
+                <p class="quest-ai-reason" id="quest-ai-reason" hidden></p>
+                <button type="button" class="quest-ai-retry" id="quest-ai-retry" hidden>Retry assessment</button>
+              </div>
+              <div class="field quest-ai-edit-field" id="quest-ai-edit-field" hidden><label for="quest-ai-category-edit">EFFORT · YOU CAN CORRECT THIS</label><select id="quest-ai-category-edit"><option value="easy">Easy</option><option value="medium">Medium</option><option value="tough">Hard</option></select><small id="quest-ai-edit-reason"></small></div>
+              <div class="field"><label for="quest-minutes-input">ESTIMATED TIME (MINUTES)</label><input id="quest-minutes-input" type="number" min="5" max="600" step="5" value="30"><small id="quest-effort-hint">The XP estimate updates with quest type, difficulty, and your current level progress.</small></div>
+              <div class="field"><label for="quest-due-input">DUE DATE (OPTIONAL)</label><input id="quest-due-input" type="date"></div>
+              <div class="modalactions"><button type="button" class="secondary" id="quest-cancel">Cancel</button><button class="primary">Save quest</button></div>
+            </form>
+          </section>
+        </div>`,
       );
       box = $("#quest-modal");
     }
@@ -1140,7 +1299,7 @@
           (button) => (button.disabled = nextState === "pending"),
         );
         categoryBadge.textContent = result
-          ? result.category[0].toUpperCase() + result.category.slice(1)
+          ? `${categoryLabel(result.category)} · ${result.recommendedXP} XP`
           : "";
         reasonText.textContent = result?.reason || "";
         retryButton.hidden = nextState !== "error";
@@ -1149,9 +1308,13 @@
         if (result) {
           box.dataset.aiCategory = result.category;
           box.dataset.aiReason = result.reason;
+          box.dataset.aiXP = String(result.recommendedXP);
+          box.dataset.aiProvider = result.provider;
         } else {
           delete box.dataset.aiCategory;
           delete box.dataset.aiReason;
+          delete box.dataset.aiXP;
+          delete box.dataset.aiProvider;
         }
       },
       dismiss = () => {
@@ -1177,11 +1340,12 @@
     $("#quest-form").onsubmit = saveQuestForm;
     box.dataset.edit = index === null ? "" : String(index);
     $("#quest-modal-title").textContent =
-      index === null ? "Create a task" : "Edit task";
+      index === null ? "Create a quest" : "Edit quest";
     $("#quest-form .primary").textContent =
-      index === null ? "Save task" : "Save changes";
+      index === null ? "Save quest" : "Save changes";
     $("#quest-title-input").value = q.name || "";
     $("#quest-desc-input").value = q.meta || "";
+    $("#quest-type-input").value = q.questType || "daily";
     $("#quest-minutes-input").value = q.minutes || 30;
     $("#quest-due-input").value = q.due || "";
     editCategoryField.hidden = !q.aiCategory;
@@ -1201,18 +1365,44 @@
       setPanel("idle", "Add task details to get an effort suggestion.");
     }
     let updateEstimate = () => {
-      let effort = classifyEffort(
-          $("#quest-title-input").value,
-          $("#quest-desc-input").value,
-          +$("#quest-minutes-input").value,
+      const title = $("#quest-title-input").value,
+        description = $("#quest-desc-input").value,
+        minutes = Math.min(
+          600,
+          Math.max(5, Math.round(+$("#quest-minutes-input").value || 30)),
         ),
-        xp = estimateQuestXP(
-          $("#quest-title-input").value,
-          $("#quest-desc-input").value,
-          +$("#quest-minutes-input").value,
-        );
+        questType = $("#quest-type-input").value,
+        aiReady = index === null && box.dataset.assessmentState === "ready",
+        selectedEditCategory =
+          index !== null && q.aiCategory
+            ? $("#quest-ai-category-edit").value
+            : "",
+        category = aiReady
+          ? box.dataset.aiCategory
+          : questAICategories.includes(selectedEditCategory)
+            ? selectedEditCategory
+            : null,
+        effort = category
+          ? categoryLabel(category)
+          : categoryLabel(classifyEffort(title, description, minutes)),
+        xp = aiReady
+          ? Number(box.dataset.aiXP)
+          : estimateQuestXP(title, description, minutes, questType, category),
+        bonusPct = state.streakBonusPct || 0,
+        earned = Math.round(xp * (1 + bonusPct / 100)),
+        remaining = XP_PER_LEVEL - (state.xp % XP_PER_LEVEL),
+        levelHint =
+          earned >= remaining
+            ? "enough to reach your next level"
+            : `${remaining - earned} XP to your next level`,
+        estimateSource =
+          aiReady
+            ? "AI recommendation"
+            : box.dataset.assessmentState === "error" && index === null
+              ? "Local estimate (AI unavailable)"
+              : "Estimate";
       $("#quest-effort-hint").textContent =
-        `Automatic effort estimate: ${effort} · ${xp} base XP · streak bonus up to +${state.streakBonusPct || 0}%`;
+        `${estimateSource}: ${effort} · ${xp} base XP · ${earned} XP with your current +${bonusPct}% streak bonus · ${levelHint}.`;
     };
     const scheduleAssessment = (immediate = false) => {
       updateEstimate();
@@ -1221,7 +1411,10 @@
       const revision = assessmentRevision,
         title = $("#quest-title-input").value.trim(),
         description = $("#quest-desc-input").value.trim(),
-        minutes = Math.max(5, +$("#quest-minutes-input").value || 30);
+        minutes = Math.min(
+          600,
+          Math.max(5, Math.round(+$("#quest-minutes-input").value || 30)),
+        );
       clearTimeout(assessmentTimer);
       if (!title || !description) {
         setPanel(
@@ -1230,11 +1423,13 @@
             ? "Add a short description to request an AI assessment."
             : "Add task details to request an AI assessment.",
         );
+        updateEstimate();
         return;
       }
       const providerName =
         selectedProvider === "gemini" ? "Gemini" : "Groq";
       setPanel("pending", `Asking ${providerName} to assess this task.`);
+      updateEstimate();
       assessmentTimer = setTimeout(async () => {
         if (
           box.dataset.assessmentSession !== session ||
@@ -1246,6 +1441,7 @@
           description,
           minutes,
           provider: selectedProvider,
+          questType: $("#quest-type-input").value,
         };
         try {
           if (!authClient || !authUser)
@@ -1258,9 +1454,12 @@
             return;
           setPanel(
             "ready",
-            "Suggested category — review it before saving.",
+            result.provider === selectedProvider
+              ? `${providerName} suggested an effort level and XP reward.`
+              : `${providerName} was unavailable; ${result.provider === "gemini" ? "Gemini" : "Groq"} completed the backup assessment.`,
             result,
           );
+          updateEstimate();
         } catch {
           if (
             box.dataset.assessmentSession !== session ||
@@ -1269,8 +1468,9 @@
             return;
           setPanel(
             "error",
-            "AI assessment couldn't finish. Retry, switch providers, or save without a category.",
+            "AI is unavailable. Retry or switch providers; you can still save using the clearly marked local estimate.",
           );
+          updateEstimate();
         }
       }, immediate ? 0 : 650);
     };
@@ -1297,6 +1497,8 @@
       (sel) => ($(sel).oninput = scheduleAssessment),
     );
     $("#quest-minutes-input").oninput = scheduleAssessment;
+    $("#quest-type-input").onchange = scheduleAssessment;
+    $("#quest-ai-category-edit").onchange = updateEstimate;
     retryButton.onclick = () => {
       if (index !== null) return;
       clearTimeout(assessmentTimer);
@@ -1529,9 +1731,9 @@
         </div>
         <div class="lp-mock-grid2">
           <div class="lp-mock-panel"><div class="lp-mock-panel-head"><span>⚡ Daily Quests</span><b>3 open</b></div>
-            <div class="lp-mock-row done"><i>✓</i><span>Morning meditation</span><em>+50 XP</em></div>
-            <div class="lp-mock-row"><i></i><span>Read 20 pages</span><em>+75 XP</em></div>
-            <div class="lp-mock-row"><i></i><span>Complete workout</span><em>+100 XP</em></div>
+            <div class="lp-mock-row done"><i>✓</i><span>Morning meditation</span><em>+15 XP</em></div>
+            <div class="lp-mock-row"><i></i><span>Read 20 pages</span><em>+28 XP</em></div>
+            <div class="lp-mock-row"><i></i><span>Complete workout</span><em>+45 XP</em></div>
           </div>
           <div class="lp-mock-panel"><div class="lp-mock-panel-head"><span>🎯 Active Goals</span><b>Momentum</b></div>
             <div class="lp-mock-goal"><div><span>Master Japanese</span><b>68%</b></div><div class="lp-mock-bar"><i style="width:68%"></i></div></div>
@@ -1545,13 +1747,13 @@
       route: "Quest Board",
       cta: "Sign Up to Continue",
       badge: "MISSION ORGANIZER",
-      title: "Write your quests—effort & rewards calculate automatically",
-      desc: "Search, filter, schedule due dates, edit details, and preview automatic effort estimates before you even save.",
+      title: "Write your quests—AI recommends effort & rewards",
+      desc: "Choose daily or one-time side quests, get a Gemini/Groq difficulty and XP recommendation, and review the local estimate if AI is unavailable.",
       html: `<div class="lp-mock-quests">
         <div class="lp-mock-toolbar"><span>Search quests…</span><span>Filter: Active</span><span>Sort: XP Reward</span></div>
-        <div class="lp-mock-qitem"><div><strong>Draft project proposal</strong><small>Career · 45 min · Effort: Tough (automatic)</small></div><span class="lp-mock-xp">✦ 120 XP</span></div>
-        <div class="lp-mock-qitem"><div><strong>Review chapter 4 flashcards</strong><small>Learning · 25 min · Effort: Medium (automatic)</small></div><span class="lp-mock-xp">✦ 70 XP</span></div>
-        <div class="lp-mock-qitem"><div><strong>Evening 15-min walk</strong><small>Wellbeing · 15 min · Effort: Easy (automatic)</small></div><span class="lp-mock-xp">✦ 35 XP</span></div>
+        <div class="lp-mock-qitem"><div><strong>Draft project proposal</strong><small>Side quest · 45 min · Hard (AI-assisted)</small></div><span class="lp-mock-xp">✦ 95 XP</span></div>
+        <div class="lp-mock-qitem"><div><strong>Review chapter 4 flashcards</strong><small>Daily quest · 25 min · Medium (AI-assisted)</small></div><span class="lp-mock-xp">✦ 28 XP</span></div>
+        <div class="lp-mock-qitem"><div><strong>Evening 15-min walk</strong><small>Daily quest · 15 min · Easy (AI-assisted)</small></div><span class="lp-mock-xp">✦ 15 XP</span></div>
       </div>`,
     },
     planner: {
@@ -1591,7 +1793,7 @@
     `
     <section class="landing-screen" id="landing-screen" aria-labelledby="landing-title" hidden>
       <video class="landing-background-video" id="landing-background-video" muted loop playsinline preload="none" poster="assets/landing-background-poster-4k.webp?v=art-refine-1" aria-hidden="true">
-        <source src="assets/landing-background-1080p.mp4?v=optimized-1" type="video/mp4">
+        <source data-standard-src="assets/landing-background-1080p.mp4?v=optimized-1" data-high-src="assets/landing-background-4k.mp4?v=quest-rules-4k-1" type="video/mp4">
       </video>
       <div class="landing-video-shade" aria-hidden="true"></div>
       <div class="landing-aurora" aria-hidden="true"></div>
@@ -1627,7 +1829,7 @@
           <div class="landing-copy">
             <div class="landing-eyebrow"><i aria-hidden="true"></i>PERSONAL GOALS · QUEST TRACKER · PROGRESSION</div>
             <h1 class="landing-title" id="landing-title">Turn daily discipline<br>into <span>visible evolution.</span></h1>
-            <p class="landing-description">ASCEND transforms the goals you care about into structured daily quests, automatic effort estimates, and lasting progression—crafted with a calm shadow-fantasy edge and kept private in your Supabase account.</p>
+            <p class="landing-description">ASCEND turns your goals into repeatable daily quests and optional one-time side quests. Gemini or Groq can explain task difficulty and recommend a capped XP reward; your progress stays private in your Supabase account.</p>
             <div class="landing-actions">
               <button type="button" class="landing-cta" data-enter-app>Sign Up ${arrowSvg}</button>
               <button type="button" class="landing-secondary-btn" data-scroll-to="landing-preview">Explore Workspace Preview <span aria-hidden="true">↓</span></button>
@@ -1653,7 +1855,7 @@
             <div class="landing-system-card" aria-label="Interactive automatic effort estimator preview">
               <div class="landing-card-top">
                 <span>SYSTEM INTERFACE · LIVE ESTIMATOR</span>
-                <span class="landing-live"><i></i>LOCAL RULES</span>
+                <span class="landing-live"><i></i>LOCAL SAMPLE</span>
               </div>
               <div class="landing-hero-rank">
                 <div><small>CURRENT PROGRESSION</small><strong>Level ${state.level || 12} · Shadow Hunter</strong></div>
@@ -1661,7 +1863,7 @@
               </div>
               <div class="landing-hero-bar"><i style="width:${Math.max(12, Math.min(100, Math.round(((state.xp || 2450) % 3000) / 30)))}%"></i></div>
               <div class="landing-estimator-box">
-                <span class="landing-est-label">TRY AUTOMATIC EFFORT ESTIMATE</span>
+                <span class="landing-est-label">TRY A SIDE-QUEST XP ESTIMATE</span>
                 <div class="landing-est-chips" role="group" aria-label="Sample quest presets">
                   ${landingSamples.map((s, idx) => `<button type="button" class="landing-est-chip ${idx === 1 ? "active" : ""}" data-sample-index="${idx}">${esc(s.tag)}</button>`).join("")}
                 </div>
@@ -1702,12 +1904,12 @@
                 <span class="landing-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
                 <span class="landing-feature-number">02 / QUESTS</span>
               </div>
-              <h3>Automatic effort estimates</h3>
-              <p>Describe your quest and estimated minutes. ASCEND automatically classifies effort (Easy, Medium, or Tough) and previews base XP before you save.</p>
+              <h3>AI-guided effort &amp; XP</h3>
+              <p>Choose Daily or one-time Side quest. Gemini or Groq recommends Easy, Medium, or Hard and a fair XP reward; local estimates remain available if AI is offline.</p>
               <div class="landing-feature-mini" aria-hidden="true">
-                <div class="mini-tier-line"><span>Easy</span><b>35 XP</b></div>
-                <div class="mini-tier-line active"><span>Medium</span><b>70 XP</b></div>
-                <div class="mini-tier-line"><span>Tough</span><b>120 XP</b></div>
+                <div class="mini-tier-line"><span>Easy</span><b>Daily 10–20 · Side 15–35</b></div>
+                <div class="mini-tier-line active"><span>Medium</span><b>Daily 21–35 · Side 36–70</b></div>
+                <div class="mini-tier-line"><span>Hard</span><b>Daily 36–50 · Side 71–120</b></div>
               </div>
             </article>
             <article class="landing-feature">
@@ -1805,7 +2007,7 @@
           </div>
           <div class="landing-how-steps">
             <article><span>01</span><h3>Choose a direction</h3><p>Name your goal, choose daily goal or side quest, pick a category, and set an optional target date.</p></article>
-            <article><span>02</span><h3>Create a quest</h3><p>Add details and minutes. Review the automatic effort estimate and reward before saving.</p></article>
+            <article><span>02</span><h3>Create a quest</h3><p>Choose Daily for once-per-day repeats or Side for a one-time mission. Review the AI reward and level impact, or the labeled local fallback.</p></article>
             <article><span>03</span><h3>Climb steadily</h3><p>Clear quests from Dashboard, Quest Board, or Planner and review real trends in Progress.</p></article>
           </div>
         </section>
@@ -1988,7 +2190,7 @@
       .querySelectorAll("[data-sample-index]")
       .forEach((btn, i) => btn.classList.toggle("active", i === idx));
     if (estResult) {
-      estResult.innerHTML = `<div class="landing-est-task"><strong>${esc(s.title)}</strong><small>${esc(s.details)} · ${s.minutes} min</small></div><div class="landing-est-metrics"><span class="effort-badge effort-${effort.toLowerCase()}">${effort}</span><span class="xp-pill">${base} base + ${bonusPct}% bonus = <b>${total} XP</b></span></div>`;
+      estResult.innerHTML = `<div class="landing-est-task"><strong>${esc(s.title)}</strong><small>${esc(s.details)} · ${s.minutes} min</small></div><div class="landing-est-metrics"><span class="effort-badge effort-${effort.toLowerCase()}">${categoryLabel(effort)}</span><span class="xp-pill">${base} base + ${bonusPct}% bonus = <b>${total} XP</b></span></div>`;
       estResult.classList.remove("pop-in");
       void estResult.offsetWidth;
       estResult.classList.add("pop-in");
@@ -2060,6 +2262,26 @@
   else reducedMotionQuery.addListener(syncAppBackgroundPlayback);
   const coarsePointerQuery = matchMedia("(pointer: coarse)");
   const landingBackgroundVideo = $("#landing-background-video", landingScreen);
+  const backgroundVideos = [appBackgroundVideo, landingBackgroundVideo];
+  const networkConnection = navigator.connection || {};
+  function configureBackgroundVideoQuality() {
+    const use4k =
+      window.innerWidth >= 1440 &&
+      !networkConnection.saveData &&
+      networkConnection.effectiveType !== "slow-2g" &&
+      networkConnection.effectiveType !== "2g";
+    backgroundVideos.forEach((video) => {
+      const source = video?.querySelector("source");
+      const nextSrc = use4k
+        ? source?.dataset.highSrc
+        : source?.dataset.standardSrc;
+      if (source && source.getAttribute("src") !== nextSrc) {
+        source.setAttribute("src", nextSrc);
+        video.load();
+      }
+    });
+  }
+  configureBackgroundVideoQuality();
   let smoothTargetY = window.scrollY,
     smoothCurrentY = window.scrollY,
     expectedScrollY = window.scrollY,
