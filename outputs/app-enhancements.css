@@ -123,6 +123,7 @@ body.landing-active .app{display:none}
 .quest-modal h2,.quest-modal form{position:relative}
 .quest-modal h2{text-shadow:0 0 24px rgba(173,139,255,.22)}
 .quest-modal [hidden],.quest-ai-panel [hidden]{display:none!important}
+.quest-ai-panel[hidden]{display:none!important}
 .quest-modal .field input,.quest-modal .field select{background:rgba(8,10,25,.78);border-color:rgba(153,144,194,.24);transition:border-color .18s,box-shadow .18s,background .18s}
 .quest-modal .field input:focus,.quest-modal .field select:focus{border-color:#ad8aff;box-shadow:0 0 0 3px rgba(157,112,255,.14),0 0 22px rgba(157,112,255,.12);background:rgba(12,13,31,.96)}
 .quest-modal select,.pageview select{color-scheme:dark;accent-color:#a47dff}
@@ -168,6 +169,19 @@ body.light-mode .quest-modal select,body.light-mode .pageview select{color-schem
 body.light-mode .quest-modal select option,body.light-mode .pageview select option{background:#fff;color:#2d2840}
 body.light-mode .quest-modal select option:checked,body.light-mode .pageview select option:checked{background:#e4d9ff;color:#352658}
 @media(max-width:420px){.quest-modal-back{padding:12px}.quest-modal{padding:19px}.quest-ai-provider-grid{grid-template-columns:1fr}.quest-ai-provider{min-height:48px}}
+.goal-modal{max-height:min(90vh,880px);overflow-y:auto;overscroll-behavior:contain}
+.goal-modal .primary:disabled{opacity:.55;cursor:wait;box-shadow:none}
+.goal-duration-field{min-width:0;padding:0;border:0}
+.goal-duration-field legend{margin-bottom:7px;color:#a7abc1;font-size:10px}
+.modal .quest-duration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.modal .quest-duration-grid label{display:grid;gap:6px;color:#a7abc1;font-size:9px}
+.modal .quest-duration-grid input{width:100%;min-width:0;padding:9px;background:#0b0e1b;border:1px solid #2b2e48;border-radius:8px;color:#f3f0ff}
+.goal-duration-field small{color:#858ba7;font-size:9px;line-height:1.5}
+.quest-ai-local-preview{margin:8px 0 0;color:#a9a5c1;font-size:9px;line-height:1.5}
+.quest-ai-local-preview[hidden]{display:none!important}
+body.light-mode .goal-duration-field legend,body.light-mode .modal .quest-duration-grid label{color:#6e6683}
+body.light-mode .modal .quest-duration-grid input{background:#fff;border-color:#d8d1e8;color:#29243c}
+body.light-mode .goal-duration-field small,body.light-mode .quest-ai-local-preview{color:#746b89}
 html.landing-mode{scroll-behavior:auto}
 .dashboard-goal-group{margin:0 0 14px}
 .dashboard-goal-group:last-child{margin-bottom:0}

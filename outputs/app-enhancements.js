@@ -5,9 +5,9 @@
   );
   if (
     enhancementCss &&
-    !enhancementCss.href.includes("v=quest-assessment-polish-1")
+    !enhancementCss.href.includes("v=goal-ai-assessment-1")
   )
-    enhancementCss.href = "app-enhancements.css?v=quest-assessment-polish-1";
+    enhancementCss.href = "app-enhancements.css?v=goal-ai-assessment-1";
   const host = document.querySelector("#pageview"),
     nav = document.querySelector("#nav");
   if (!host || !nav) return;
@@ -49,6 +49,7 @@
   let stateLoadUserId = null;
   let saveQueue = Promise.resolve();
   let questAssessmentSession = 0;
+  let goalAssessmentSession = 0;
   let preferredQuestProvider = "gemini";
   const questAssessmentRequests = new Map();
   const questAICategories = [
@@ -181,6 +182,29 @@
             cat: String(goal.cat || "Personal Growth"),
             type: goal.type === "side" ? "side" : "daily",
             pct,
+            description: String(goal.description || "").trim().slice(0, 60),
+            minutes: Math.min(
+              MAX_QUEST_MINUTES,
+              Math.round(nonnegativeNumber(goal.minutes)),
+            ),
+            xp: Math.round(nonnegativeNumber(goal.xp)),
+            aiCategory: questAICategories.includes(goal.aiCategory)
+              ? goal.aiCategory
+              : "",
+            aiReason:
+              typeof goal.aiReason === "string"
+                ? goal.aiReason.slice(0, 240)
+                : "",
+            aiProvider:
+              goal.aiProvider === "gemini" || goal.aiProvider === "groq"
+                ? goal.aiProvider
+                : "",
+            assessmentSource:
+              goal.assessmentSource === "ai" &&
+              questAICategories.includes(goal.aiCategory)
+                ? "ai"
+                : "local",
+            rewarded: Boolean(goal.rewarded),
             icon: String(goal.icon || "✦"),
             color:
               typeof goal.color === "string" &&
@@ -773,44 +797,49 @@
       $("#goal-category").value = g.cat;
       $("#goal-type").value = g.type || "daily";
       $("#goal-target").value = g.target || "";
+      $("#goal-description").value =
+        g.description || `Complete the goal: ${g.name}`;
+      const effort = Math.max(5, Math.round(Number(g.minutes) || 30));
+      $("#goal-effort-days").value = Math.floor(effort / 1440);
+      $("#goal-effort-hours").value = Math.floor((effort % 1440) / 60);
+      $("#goal-effort-minutes").value = effort % 60;
     }
-    const aiQuestButton = $("#create-ai-quest");
-    if (aiQuestButton) {
-      aiQuestButton.hidden = index !== null;
-      aiQuestButton.onclick = () => {
-        const title = $("#goal-title").value.trim();
-        const type = $("#goal-type").value;
-        newQuest();
-        $("#quest-title-input").value = title;
-        $("#quest-type-input").value = type;
-        $("#quest-title-input").dispatchEvent(
-          new Event("input", { bubbles: true }),
-        );
-        $("#quest-type-input").dispatchEvent(
-          new Event("change", { bubbles: true }),
-        );
-      };
-    }
+    setupGoalAssessment(index);
     $("#modal").classList.add("open");
     $("#goal-title").focus();
   }
   function goalsView() {
-    return `<h1>My Goals</h1><p class="intro">Choose daily goals for routines or side quests for bigger milestones. Every goal stays connected to your progress.</p><div class="tools"><button class="primary" data-new-goal>＋ Create goal</button><input id="goal-search-pro" placeholder="Search goals"><select id="goal-order"><option value="latest">Recently added</option><option value="progress">Most progress</option><option value="name">Alphabetical</option></select><span class="pill">${state.goals.length} active</span></div><div id="goals-pro" class="pro-grid"></div>`;
+    return `<h1>My Goals</h1><p class="intro">Set a short- or long-term goal, get a Gemini or Groq difficulty and XP estimate, then earn its reward when you complete it.</p><div class="tools"><button class="primary" data-new-goal>＋ Create goal</button><input id="goal-search-pro" placeholder="Search goals"><select id="goal-order"><option value="latest">Recently added</option><option value="progress">Most progress</option><option value="name">Alphabetical</option></select><span class="pill">${state.goals.length} active</span></div><div id="goals-pro" class="pro-grid"></div>`;
   }
   function advanceGoal(goal) {
     if (goal.pct >= 100) return toast("This goal is already complete");
     goal.pct = Math.min(100, (Number(goal.pct) || 0) + 10);
     markActiveDay();
     const finished = goal.pct === 100;
+    let earned = 0;
+    if (finished && !goal.rewarded && Number(goal.xp) > 0) {
+      earned = Math.round(
+        Number(goal.xp) * (1 + (state.streakBonusPct || 0) / 100),
+      );
+      goal.rewarded = true;
+      goal.earnedXP = earned;
+      awardXP(earned);
+    }
     feed(
       finished
-        ? `Goal completed: ${goal.name}`
+        ? `Goal completed: ${goal.name}${earned ? ` · +${earned} XP` : ""}`
         : `Goal progress updated: ${goal.name} · ${goal.pct}%`,
     );
-    toast(finished ? "Goal completed" : "Progress saved");
+    toast(
+      finished
+        ? earned
+          ? `Goal completed · +${earned} XP`
+          : "Goal completed"
+        : "Progress saved",
+    );
   }
   function goalCardMarkup(goal, index, actionAttribute) {
-    return `<div class="rowline goal-list-item"><div class="fill"><strong>${esc(goal.name)}</strong><small style="display:block;color:#858ba7;margin-top:4px">${esc(goal.cat)} · ${goal.target ? `Target ${dateShort(goal.target)}` : goal.type === "side" ? "Side quest" : "Daily goal"}</small><div class="bar"><i style="width:${Math.min(goal.pct || 0, 100)}%"></i></div></div><span class="pill">${goal.pct || 0}%</span><button class="mini-action" ${actionAttribute}="${index}" ${goal.pct >= 100 ? "disabled" : ""}>+10% progress</button></div>`;
+    return `<div class="rowline goal-list-item"><div class="fill"><strong>${esc(goal.name)}</strong><small style="display:block;color:#858ba7;margin-top:4px">${esc(goal.cat)} · ${goal.target ? `Target ${dateShort(goal.target)}` : goal.type === "side" ? "Long-term goal" : "Short-term goal"} · ${goal.xp ? `${goal.xp} XP on completion` : "No XP reward assigned"}${goal.aiCategory ? ` · ${goal.assessmentSource === "ai" ? "AI" : "Local"} ${categoryLabel(goal.aiCategory)}` : ""}</small><div class="bar"><i style="width:${Math.min(goal.pct || 0, 100)}%"></i></div></div><span class="pill">${goal.pct || 0}%</span><button class="mini-action" ${actionAttribute}="${index}" ${goal.pct >= 100 ? "disabled" : ""}>+10% progress</button></div>`;
   }
   function paintGoals() {
     let box = $("#goals-pro");
@@ -830,7 +859,7 @@
       ? gs
           .map(
             (g) =>
-              `<div class="card"><div class="cardhead">${badgeIcon(g)}<span class="pill">${g.type === "side" ? "Side quest" : "Daily goal"}</span></div><h3 style="font:600 14px var(--display);margin:4px 0 5px">${esc(g.name)}</h3><p style="color:#888eaa;font-size:10px;margin:0 0 12px">${esc(g.cat)} · ${g.target ? `Target ${dateShort(g.target)}` : "Keep building your momentum"}</p><div class="bar"><i style="width:${Math.min(g.pct, 100)}%"></i></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span style="font-size:10px;color:#c7b1ff">${g.pct}% complete</span><div class="actionrow"><button class="mini-action" data-goal-progress="${g.i}" ${g.pct >= 100 ? "disabled" : ""}>+10% progress</button><button class="mini-action" data-goal-edit="${g.i}">Edit</button><button class="mini-action" data-goal-remove="${g.i}" title="Delete goal">×</button></div></div></div>`,
+              `<div class="card"><div class="cardhead">${badgeIcon(g)}<span class="pill">${g.type === "side" ? "Long-term goal" : "Short-term goal"}</span></div><h3 style="font:600 14px var(--display);margin:4px 0 5px">${esc(g.name)}</h3><p style="color:#888eaa;font-size:10px;margin:0 0 12px">${esc(g.cat)} · ${g.target ? `Target ${dateShort(g.target)}` : "Keep building your momentum"} · ${g.xp ? `${g.xp} XP on completion` : "No XP reward assigned"}${g.aiCategory ? ` · ${g.assessmentSource === "ai" ? "AI" : "Local"} ${categoryLabel(g.aiCategory)}` : ""}</p><div class="bar"><i style="width:${Math.min(g.pct, 100)}%"></i></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span style="font-size:10px;color:#c7b1ff">${g.pct}% complete</span><div class="actionrow"><button class="mini-action" data-goal-progress="${g.i}" ${g.pct >= 100 ? "disabled" : ""}>+10% progress</button><button class="mini-action" data-goal-edit="${g.i}">Edit</button><button class="mini-action" data-goal-remove="${g.i}" title="Delete goal">×</button></div></div></div>`,
           )
           .join("")
       : '<div class="empty" style="grid-column:1/-1">No goals found. Create a goal to make your next step count.</div>';
@@ -1008,16 +1037,16 @@
     const unscheduledCard = unscheduled.length
       ? `<div class="card planner-outside"><div class="cardhead"><div><h3>Side quests without a date</h3><p>Add a due date to place a side quest on the calendar.</p></div><span class="pill">${unscheduled.length}</span></div><div class="planner-outside-list">${unscheduled.map((q) => `<button type="button" class="event planner-event" data-planner-toggle="${q.i}" aria-pressed="${q.done}"><span style="color:${q.done ? "#70d7b1" : "#ae88ff"}">${q.done ? "✓" : "◈"}</span><b>${esc(q.name)}</b><small>${q.xp} XP ${q.done ? "· cleared" : "· click to complete"}</small></button>`).join("")}</div></div>`
       : "";
-    const dailyGoals = state.goals
+    const shortTermGoals = state.goals
       .map((goal, index) => ({ goal, index }))
       .filter(({ goal }) => goal.type === "daily");
-    const sideGoals = state.goals
+    const longTermGoals = state.goals
       .map((goal, index) => ({ goal, index }))
       .filter(({ goal }) => goal.type === "side");
     const goalSection = (title, items) =>
       `<div class="card"><div class="cardhead"><div><h3>${title}</h3><p>Keep your goals visible while you plan.</p></div></div>${items.length ? items.map(({ goal, index }) => goalCardMarkup(goal, index, "data-planner-goal-progress")).join("") : '<div class="empty">No goals in this section yet.</div>'}</div>`;
     const activeTasks = items.filter((q) => !q.done).length;
-    return `<div class="planner-header"><div><span class="page-kicker">PLAN WITH INTENTION</span><h1>Week Planner</h1><p class="intro">Daily quests repeat across the week; future-day entries are previews. Complete a daily quest from today once per local day.</p></div><div class="planner-header-actions"><span class="pill"><strong>${activeTasks}</strong> active ${activeTasks === 1 ? "quest" : "quests"}</span><button class="primary" data-new-quest>＋ Add quest</button></div></div><section class="card planner-calendar-card" aria-label="Seven-day schedule"><div class="planner-calendar-head"><div><span class="page-kicker">YOUR NEXT 7 DAYS</span><h2>Weekly schedule</h2></div><span class="planner-week-count">${items.length} ${items.length === 1 ? "quest" : "quests"} total</span></div><div class="planner-calendar">${calendar}</div></section>${outside}${unscheduledCard}${goalSection("Daily goals", dailyGoals)}${goalSection("Side-quest goals", sideGoals)}`;
+    return `<div class="planner-header"><div><span class="page-kicker">PLAN WITH INTENTION</span><h1>Week Planner</h1><p class="intro">Daily quests repeat across the week; future-day entries are previews. Complete a daily quest from today once per local day.</p></div><div class="planner-header-actions"><span class="pill"><strong>${activeTasks}</strong> active ${activeTasks === 1 ? "quest" : "quests"}</span><button class="primary" data-new-quest>＋ Add quest</button></div></div><section class="card planner-calendar-card" aria-label="Seven-day schedule"><div class="planner-calendar-head"><div><span class="page-kicker">YOUR NEXT 7 DAYS</span><h2>Weekly schedule</h2></div><span class="planner-week-count">${items.length} ${items.length === 1 ? "quest" : "quests"} total</span></div><div class="planner-calendar">${calendar}</div></section>${outside}${unscheduledCard}${goalSection("Short-term goals", shortTermGoals)}${goalSection("Long-term goals", longTermGoals)}`;
   }
   function progressView() {
     let done = state.quests.filter((q) => q.done).length,
@@ -1199,6 +1228,235 @@
           .replace(/ /g, "_");
     const [minimum, maximum] = questRewardBands[type][effortCategory];
     return Math.round((minimum + maximum) / 2);
+  }
+  function localGoalAssessment(title, description, minutes, type) {
+    const categoryName = classifyEffort(title, description, minutes),
+      category = {
+        "very easy": "very_easy",
+        easy: "easy",
+        medium: "medium",
+        tough: "tough",
+        "very tough": "very_tough",
+      }[categoryName.toLowerCase()];
+    return {
+      category,
+      recommendedXP: estimateQuestXP(title, description, minutes, type, category),
+    };
+  }
+  function readGoalDuration() {
+    const values = [
+      $("#goal-effort-days").value,
+      $("#goal-effort-hours").value,
+      $("#goal-effort-minutes").value,
+    ];
+    if (values.some((value) => value === "" || !/^\d+$/.test(value)))
+      return { minutes: 0, valid: false };
+    const [days, hours, minutes] = values.map(Number);
+    const total = days * 1440 + hours * 60 + minutes;
+    return {
+      minutes: total,
+      valid:
+        days <= 30 &&
+        hours <= 23 &&
+        minutes <= 59 &&
+        total >= 5 &&
+        total <= MAX_QUEST_MINUTES,
+    };
+  }
+  function setupGoalAssessment(index) {
+    const form = $("#goal-form"),
+      panel = $("#goal-ai-panel"),
+      status = $("#goal-ai-status"),
+      categoryBadge = $("#goal-ai-category"),
+      reasonText = $("#goal-ai-reason"),
+      preview = $("#goal-ai-local-preview"),
+      retryButton = $("#goal-ai-retry"),
+      saveButton = $("#goal-submit"),
+      providerButtons = [...panel.querySelectorAll("[data-goal-ai-provider]")],
+      session = String(++goalAssessmentSession);
+    let revision = 0,
+      timer = null,
+      selectedProvider =
+        index !== null && state.goals[index]?.aiProvider
+          ? state.goals[index].aiProvider
+          : preferredQuestProvider;
+    form.dataset.goalAssessmentSession = session;
+    const localAssessment = () => {
+        const title = $("#goal-title").value.trim(),
+          details = $("#goal-description").value.trim(),
+          duration = readGoalDuration(),
+          type = $("#goal-type").value === "daily" ? "daily" : "side";
+        return localGoalAssessment(
+          title,
+          details,
+          duration.minutes,
+          type,
+        );
+      },
+      setPanel = (nextState, message, result = null, source = "ai") => {
+        panel.dataset.state = nextState;
+        status.textContent = message;
+        const visibleResult =
+          result || (nextState === "error" ? localAssessment() : null);
+        categoryBadge.hidden = !visibleResult;
+        reasonText.hidden = !result?.reason;
+        providerButtons.forEach(
+          (button) => (button.disabled = nextState === "pending"),
+        );
+        if (visibleResult) {
+          categoryBadge.textContent = `${source === "ai" ? "AI recommendation" : "Local estimate"} · ${categoryLabel(visibleResult.category)} · ${visibleResult.recommendedXP} XP`;
+          reasonText.textContent = result?.reason || "";
+        } else {
+          categoryBadge.textContent = "";
+          reasonText.textContent = "";
+        }
+        retryButton.hidden = nextState !== "error";
+        saveButton.disabled =
+          nextState === "pending" || nextState === "idle";
+        form.dataset.goalAssessmentState = nextState;
+        form.dataset.goalAssessmentSource = source;
+        if (visibleResult) {
+          form.dataset.goalAICategory = visibleResult.category;
+          form.dataset.goalAIXP = String(visibleResult.recommendedXP);
+          form.dataset.goalAIProvider =
+            source === "ai" ? visibleResult.provider : "";
+        } else {
+          delete form.dataset.goalAICategory;
+          delete form.dataset.goalAIXP;
+          delete form.dataset.goalAIProvider;
+        }
+        preview.hidden = Boolean(result);
+      },
+      updatePreview = () => {
+        const duration = readGoalDuration();
+        if (!duration.valid) {
+          preview.textContent =
+            "Set an effort estimate of at least 5 minutes (maximum 30 days).";
+          return;
+        }
+        const estimate = localAssessment();
+        preview.textContent =
+          `Local preview while AI assesses: ${categoryLabel(estimate.category)} · ${estimate.recommendedXP} XP.`;
+      },
+      scheduleAssessment = (immediate = false) => {
+        updatePreview();
+        revision++;
+        const currentRevision = revision,
+          title = $("#goal-title").value.trim(),
+          details = $("#goal-description").value.trim(),
+          duration = readGoalDuration();
+        clearTimeout(timer);
+        if (title.length < 3 || details.length < 10 || !duration.valid) {
+          setPanel(
+            "idle",
+            title.length < 3
+              ? "Enter a goal name with at least 3 characters."
+              : details.length < 10
+                ? "Describe what success looks like in at least 10 characters."
+                : "Enter an effort estimate of at least 5 minutes.",
+          );
+          return;
+        }
+        const providerName = selectedProvider === "gemini" ? "Gemini" : "Groq";
+        setPanel("pending", `Asking ${providerName} to assess this goal.`);
+        timer = setTimeout(async () => {
+          if (
+            form.dataset.goalAssessmentSession !== session ||
+            currentRevision !== revision
+          )
+            return;
+          const target = $("#goal-target").value,
+            timeframe =
+              $("#goal-type").value === "daily" ? "Short-term" : "Long-term",
+            goalDetails = `${timeframe}; ${details}${target ? `; due ${target}` : ""}`,
+            payload = {
+              title,
+              description: goalDetails.slice(0, 90),
+              minutes: duration.minutes,
+              provider: selectedProvider,
+              questType: $("#goal-type").value === "daily" ? "daily" : "side",
+            };
+          try {
+            if (!authClient || !authUser)
+              throw new Error("Assessment unavailable.");
+            const result = await requestQuestAssessment(payload);
+            if (
+              form.dataset.goalAssessmentSession !== session ||
+              currentRevision !== revision
+            )
+              return;
+            setPanel(
+              "ready",
+              result.provider === selectedProvider
+                ? `${providerName} assessed the goal difficulty and reward.`
+                : `${providerName} was unavailable; ${result.provider === "gemini" ? "Gemini" : "Groq"} completed the backup assessment.`,
+              result,
+            );
+            preferredQuestProvider = result.provider;
+            selectedProvider = result.provider;
+            providerButtons.forEach((button) =>
+              button.setAttribute(
+                "aria-pressed",
+                String(button.dataset.goalAiProvider === selectedProvider),
+              ),
+            );
+          } catch {
+            if (
+              form.dataset.goalAssessmentSession !== session ||
+              currentRevision !== revision
+            )
+              return;
+            setPanel(
+              "error",
+              "AI is unavailable. You can retry or save using the clearly marked local estimate.",
+              null,
+              "local",
+            );
+          }
+        }, immediate ? 0 : 650);
+      };
+    providerButtons.forEach((button) => {
+      button.disabled = false;
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.goalAiProvider === selectedProvider),
+      );
+      button.onclick = () => {
+        const provider = button.dataset.goalAiProvider;
+        if (
+          (provider !== "gemini" && provider !== "groq") ||
+          provider === selectedProvider
+        )
+          return;
+        selectedProvider = provider;
+        preferredQuestProvider = provider;
+        providerButtons.forEach((option) =>
+          option.setAttribute(
+            "aria-pressed",
+            String(option.dataset.goalAiProvider === selectedProvider),
+          ),
+        );
+        scheduleAssessment(true);
+      };
+    });
+    ["#goal-title", "#goal-description", "#goal-target"].forEach((selector) => {
+      $(selector).oninput = scheduleAssessment;
+      $(selector).onchange = scheduleAssessment;
+    });
+    $("#goal-category").onchange = scheduleAssessment;
+    $("#goal-type").onchange = scheduleAssessment;
+    [
+      "#goal-effort-days",
+      "#goal-effort-hours",
+      "#goal-effort-minutes",
+    ].forEach((selector) => {
+      $(selector).oninput = scheduleAssessment;
+      $(selector).onchange = scheduleAssessment;
+    });
+    retryButton.onclick = () => scheduleAssessment(true);
+    form.dataset.goalAssessmentState = "idle";
+    updatePreview();
+    scheduleAssessment();
   }
   function requestQuestAssessment(payload) {
     const key = JSON.stringify([
@@ -3226,9 +3484,13 @@
       e.preventDefault();
       e.stopImmediatePropagation();
       let name = $("#goal-title").value.trim(),
+        description = $("#goal-description").value.trim(),
         cat = $("#goal-category").value,
         type = $("#goal-type").value,
         target = $("#goal-target").value,
+        assessmentState = e.target.dataset.goalAssessmentState,
+        assessmentSource = e.target.dataset.goalAssessmentSource,
+        duration = readGoalDuration(),
         icons = {
           Learning: "文",
           Fitness: "↗",
@@ -3237,27 +3499,70 @@
           Creative: "✎",
           "Personal Growth": "◈",
         };
-      if (!name) return;
+      if (!name || description.length < 10 || !duration.valid) {
+        toast("Complete the goal details and estimated effort first.");
+        return;
+      }
+      if (assessmentState === "pending" || assessmentState === "idle") {
+        toast("Wait for the assessment, or complete the required details.");
+        return;
+      }
+      const isAI = assessmentState === "ready" && assessmentSource === "ai",
+        previous =
+          goalEditIndex === null ? null : state.goals[goalEditIndex],
+        local = localGoalAssessment(name, description, duration.minutes, type),
+        goalXP = Number(e.target.dataset.goalAIXP) || local.recommendedXP,
+        goalCategory = e.target.dataset.goalAICategory || local.category,
+        goalProvider = isAI ? e.target.dataset.goalAIProvider || "" : "";
       let message;
+      const assessmentLabel = isAI ? "AI assessment" : "Local estimate",
+        difficultyLabel = categoryLabel(goalCategory),
+        providerLabel = goalProvider ? ` · ${categoryLabel(goalProvider)}` : "",
+        assessmentLog =
+          `${assessmentLabel}: ${difficultyLabel} · ${goalXP} XP${providerLabel}`;
       if (goalEditIndex === null) {
         state.goals.push({
           name,
+          description,
           cat,
           type,
           pct: 0,
+          minutes: duration.minutes,
+          xp: goalXP,
+          aiCategory: goalCategory,
+          aiReason:
+            isAI ? $("#goal-ai-reason").textContent.trim() : "",
+          aiProvider: goalProvider,
+          assessmentSource: isAI ? "ai" : "local",
+          rewarded: false,
           icon: icons[cat] || "✦",
           color: "#bd9aff",
           ...(target ? { target } : {}),
         });
-        message = "New goal created: " + name;
-        toast("Goal added to your journey");
+        message = `New goal created: ${name} · ${assessmentLog} · reward on completion`;
+        toast(`Goal added · ${goalXP} XP on completion`);
       } else {
-        let g = state.goals[goalEditIndex];
-        Object.assign(g, { name, cat, type, target, icon: icons[cat] || g.icon });
-        message = "Goal updated: " + name;
+        if (!previous) return;
+        Object.assign(previous, {
+          name,
+          description,
+          cat,
+          type,
+          target,
+          minutes: duration.minutes,
+          xp: goalXP,
+          aiCategory: goalCategory,
+          aiReason: isAI ? $("#goal-ai-reason").textContent.trim() : "",
+          aiProvider: goalProvider,
+          assessmentSource: isAI ? "ai" : "local",
+          rewarded: Boolean(previous.rewarded),
+          icon: icons[cat] || previous.icon,
+        });
+        message = `Goal updated: ${name} · ${assessmentLog} · reward on completion`;
         toast("Goal changes saved");
       }
       goalEditIndex = null;
+      e.target.dataset.goalAssessmentSession = String(++goalAssessmentSession);
       persist();
       $("#modal").classList.remove("open");
       e.target.reset();
@@ -3283,8 +3588,11 @@
         openGoalModal(null);
         return;
       }
-      if (e.target.id === "cancel" || e.target.id === "modal")
+      if (e.target.id === "cancel" || e.target.id === "modal") {
         goalEditIndex = null;
+        $("#goal-form").dataset.goalAssessmentSession =
+          String(++goalAssessmentSession);
+      }
     },
     true,
   );

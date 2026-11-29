@@ -1401,7 +1401,7 @@
     </div>
     <div class="toast" id="toast"></div>
     <div class="modalback" id="modal">
-      <div class="modal">
+      <div class="modal goal-modal">
         <h2>Create a new goal</h2>
         <form id="goal-form">
           <div class="field">
@@ -1411,6 +1411,15 @@
               required
               maxlength="48"
               placeholder="e.g. Master conversational Japanese"
+            />
+          </div>
+          <div class="field">
+            <label for="goal-description">WHAT DOES SUCCESS LOOK LIKE?</label>
+            <input
+              id="goal-description"
+              required
+              maxlength="60"
+              placeholder="e.g. Hold a 10-minute conversation"
             />
           </div>
           <div class="field">
@@ -1427,19 +1436,56 @@
           <div class="field">
             <label for="goal-type">TRACK THIS GOAL AS</label>
             <select id="goal-type">
-              <option value="daily">Daily goal</option>
-              <option value="side">Side quest</option>
+              <option value="daily">Short-term goal</option>
+              <option value="side">Long-term goal</option>
             </select>
-            <small>This form tracks a goal. To pick Gemini or Groq and preview a quest’s difficulty and XP:</small>
-            <button type="button" class="mini-action" id="create-ai-quest">Open AI quest creator</button>
           </div>
+          <fieldset class="field quest-duration-field goal-duration-field">
+            <legend>ESTIMATED EFFORT</legend>
+            <div class="quest-duration-grid">
+              <label for="goal-effort-days">Days<input id="goal-effort-days" type="number" min="0" max="30" step="1" value="0" inputmode="numeric"></label>
+              <label for="goal-effort-hours">Hours<input id="goal-effort-hours" type="number" min="0" max="23" step="1" value="0" inputmode="numeric"></label>
+              <label for="goal-effort-minutes">Minutes<input id="goal-effort-minutes" type="number" min="0" max="59" step="1" value="30" inputmode="numeric"></label>
+            </div>
+            <small>Estimate the work involved, up to 30 days. The target date below helps the AI understand your timeline.</small>
+          </fieldset>
           <div class="field">
             <label for="goal-target">TARGET DATE</label
             ><input id="goal-target" type="date" />
           </div>
+          <section class="quest-ai-panel" id="goal-ai-panel" data-state="idle">
+            <div class="quest-ai-heading">
+              <div>
+                <span class="quest-ai-kicker">GOAL DIFFICULTY &amp; XP</span>
+                <strong>Choose your assistant</strong>
+              </div>
+              <span class="quest-ai-secure">PRIVATE &amp; SECURE</span>
+            </div>
+            <div class="quest-ai-provider-grid" role="group" aria-label="Preferred AI provider for goal assessment">
+              <button type="button" class="quest-ai-provider" data-goal-ai-provider="gemini" aria-pressed="true">
+                <span class="quest-ai-provider-icon gemini" aria-hidden="true">✦</span>
+                <span class="quest-ai-provider-copy"><strong>Gemini</strong><small>Thoughtful analysis</small></span>
+                <span class="quest-ai-provider-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="quest-ai-provider" data-goal-ai-provider="groq" aria-pressed="false">
+                <span class="quest-ai-provider-icon groq" aria-hidden="true">ϟ</span>
+                <span class="quest-ai-provider-copy"><strong>Groq</strong><small>Fast alternative</small></span>
+                <span class="quest-ai-provider-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+            <p class="quest-ai-provider-note">The other provider automatically takes over if your choice is unavailable. Recommended XP is awarded once when this goal is completed.</p>
+            <div class="quest-ai-status-row">
+              <span class="quest-ai-spinner" aria-hidden="true"></span>
+              <strong id="goal-ai-status" role="status" aria-live="polite">Add goal details to get a difficulty and XP estimate.</strong>
+            </div>
+            <span class="quest-ai-category" id="goal-ai-category" hidden></span>
+            <p class="quest-ai-reason" id="goal-ai-reason" hidden></p>
+            <p class="quest-ai-local-preview" id="goal-ai-local-preview"></p>
+            <button type="button" class="quest-ai-retry" id="goal-ai-retry" hidden>Retry assessment</button>
+          </section>
           <div class="modalactions">
             <button type="button" class="secondary" id="cancel">Cancel</button
-            ><button class="primary">Create goal</button>
+            ><button class="primary" id="goal-submit">Create goal</button>
           </div>
         </form>
       </div>
