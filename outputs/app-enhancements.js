@@ -91,7 +91,7 @@
       throw new Error("Supabase returned invalid goals or tasks.");
     const next = { ...createEmptyState(), ...value };
     next.xp = nonnegativeNumber(next.xp);
-    next.level = Math.floor(next.xp / XP_PER_LEVEL) + 1;
+    next.level = getLevelFromXP(next.xp);
     next.xpBalance =
       value.xpBalance === undefined
         ? next.xp
@@ -413,7 +413,7 @@
     state.xpBalance = Math.max(0, state.xpBalance + n);
     trackXP(n);
     markActiveDay();
-    let next = Math.floor(state.xp / XP_PER_LEVEL) + 1;
+    let next = getLevelFromXP(state.xp);
     if (next > (state.level || 1)) {
       state.level = next;
       if (settings.celebrations !== false)
@@ -1180,10 +1180,41 @@
         Math.max(5, Math.round(+$("#quest-minutes-input").value || 30)),
       ),
       questType = $("#quest-type-input").value === "daily" ? "daily" : "side";
-    if (!title) return;
+    if (title.length < 3) {
+      $("#quest-title-input").setCustomValidity(
+        "Use at least 3 characters for the quest name.",
+      );
+      $("#quest-title-input").reportValidity();
+      return;
+    }
+    $("#quest-title-input").setCustomValidity("");
+    if (description.length < 10) {
+      $("#quest-desc-input").setCustomValidity(
+        "Describe the completion outcome in at least 10 characters.",
+      );
+      $("#quest-desc-input").reportValidity();
+      return;
+    }
+    $("#quest-desc-input").setCustomValidity("");
+    if (!Number.isFinite(minutes) || minutes < 5 || minutes > 600) {
+      $("#quest-minutes-input").setCustomValidity(
+        "Estimated time must be between 5 and 600 minutes.",
+      );
+      $("#quest-minutes-input").reportValidity();
+      return;
+    }
+    $("#quest-minutes-input").setCustomValidity("");
     if (raw !== "" && !old) return;
     if (!old && box.dataset.assessmentState === "pending") {
       toast("Wait for the AI assessment to finish, or try again.");
+      return;
+    }
+    if (
+      !old &&
+      box.dataset.assessmentState !== "ready" &&
+      box.dataset.assessmentState !== "error"
+    ) {
+      toast("Complete the task details before saving.");
       return;
     }
     const assessment =
@@ -1192,6 +1223,10 @@
             category: box.dataset.aiCategory,
             reason: box.dataset.aiReason || "",
             recommendedXP: Number(box.dataset.aiXP),
+            provider:
+              box.dataset.aiProvider === "groq"
+                ? "groq"
+                : "gemini",
           }
         : null;
     const selectedCategory = old?.aiCategory
@@ -1260,9 +1295,8 @@
                 <div class="quest-ai-heading"><div><span class="quest-ai-kicker">AI EFFORT &amp; XP ASSESSMENT</span><strong>Choose your assistant</strong></div><span class="quest-ai-secure">PRIVATE &amp; SECURE</span></div>
                 <div class="quest-ai-provider-grid" role="group" aria-label="Preferred AI provider">
                   <button type="button" class="quest-ai-provider" data-ai-provider="gemini" aria-pressed="true"><span class="quest-ai-provider-icon gemini" aria-hidden="true">✦</span><span class="quest-ai-provider-copy"><strong>Gemini</strong><small>Thoughtful analysis</small></span><span class="quest-ai-provider-check" aria-hidden="true">✓</span></button>
-                  <button type="button" class="quest-ai-provider" data-ai-provider="groq" aria-pressed="false"><span class="quest-ai-provider-icon groq" aria-hidden="true">ϟ</span><span class="quest-ai-provider-copy"><strong>Groq</strong><small>Fast alternative</small></span><span class="quest-ai-provider-check" aria-hidden="true">✓</span></button>
                 </div>
-                <p class="quest-ai-provider-note">Your choice is tried first; the other provider is the backup.</p>
+                <p class="quest-ai-provider-note">Gemini is used for assessment. A secure backup activates automatically if it is unavailable.</p>
                 <div class="quest-ai-status-row"><span class="quest-ai-spinner" aria-hidden="true"></span><strong id="quest-ai-status">Add a title and details for an AI difficulty and XP estimate.</strong></div>
                 <span class="quest-ai-category" id="quest-ai-category" hidden></span>
                 <p class="quest-ai-reason" id="quest-ai-reason" hidden></p>
@@ -1390,7 +1424,8 @@
           : estimateQuestXP(title, description, minutes, questType, category),
         bonusPct = state.streakBonusPct || 0,
         earned = Math.round(xp * (1 + bonusPct / 100)),
-        remaining = XP_PER_LEVEL - (state.xp % XP_PER_LEVEL),
+        levelProgress = getLevelProgress(state.xp),
+        remaining = levelProgress.requiredXP - levelProgress.progressXP,
         levelHint =
           earned >= remaining
             ? "enough to reach your next level"
@@ -1726,7 +1761,7 @@
       desc: "See your permanent level, today’s at-risk XP protection notice, active goals, and daily quests without clutter.",
       html: `<div class="lp-mock-dash">
         <div class="lp-mock-banner">
-          <div><span class="lp-mock-chip">EXAMPLE · LEVEL 3</span><h4>Lifetime XP: 1,250 XP</h4><p>Permanent progression · 250 / 500 XP to Lv. 4</p></div>
+          <div><span class="lp-mock-chip">EXAMPLE · LEVEL 3</span><h4>Lifetime XP: 1,250 XP</h4><p>Permanent progression · 150 / 700 XP to Lv. 4</p></div>
           <div class="lp-mock-reserve"><span>XP RESERVE</span><strong>1,250 XP</strong><small>Protected today</small></div>
         </div>
         <div class="lp-mock-grid2">
@@ -1748,7 +1783,7 @@
       cta: "Sign Up to Continue",
       badge: "MISSION ORGANIZER",
       title: "Write your quests—AI recommends effort & rewards",
-      desc: "Choose daily or one-time side quests, get a Gemini/Groq difficulty and XP recommendation, and review the local estimate if AI is unavailable.",
+      desc: "Choose daily or one-time side quests, get a Gemini difficulty and XP recommendation, and review the local estimate if AI is unavailable.",
       html: `<div class="lp-mock-quests">
         <div class="lp-mock-toolbar"><span>Search quests…</span><span>Filter: Active</span><span>Sort: XP Reward</span></div>
         <div class="lp-mock-qitem"><div><strong>Draft project proposal</strong><small>Side quest · 45 min · Hard (AI-assisted)</small></div><span class="lp-mock-xp">✦ 95 XP</span></div>
@@ -1829,7 +1864,7 @@
           <div class="landing-copy">
             <div class="landing-eyebrow"><i aria-hidden="true"></i>PERSONAL GOALS · QUEST TRACKER · PROGRESSION</div>
             <h1 class="landing-title" id="landing-title">Turn daily discipline<br>into <span>visible evolution.</span></h1>
-            <p class="landing-description">ASCEND turns your goals into repeatable daily quests and optional one-time side quests. Gemini or Groq can explain task difficulty and recommend a capped XP reward; your progress stays private in your Supabase account.</p>
+            <p class="landing-description">ASCEND turns your goals into repeatable daily quests and optional one-time side quests. Gemini explains task difficulty and recommends a capped XP reward; your progress stays private in your Supabase account.</p>
             <div class="landing-actions">
               <button type="button" class="landing-cta" data-enter-app>Sign Up ${arrowSvg}</button>
               <button type="button" class="landing-secondary-btn" data-scroll-to="landing-preview">Explore Workspace Preview <span aria-hidden="true">↓</span></button>
@@ -1861,7 +1896,7 @@
                 <div><small>CURRENT PROGRESSION</small><strong>Level ${state.level || 12} · Shadow Hunter</strong></div>
                 <span class="landing-bonus-pill">+${state.streakBonusPct || 0}% Streak Bonus</span>
               </div>
-              <div class="landing-hero-bar"><i style="width:${Math.max(12, Math.min(100, Math.round(((state.xp || 2450) % 3000) / 30)))}%"></i></div>
+              <div class="landing-hero-bar"><i style="width:${(() => { const lp = getLevelProgress(state.xp || 2450); return Math.max(12, Math.min(100, Math.round((lp.progressXP / lp.requiredXP) * 100))); })()}%"></i></div>
               <div class="landing-estimator-box">
                 <span class="landing-est-label">TRY A SIDE-QUEST XP ESTIMATE</span>
                 <div class="landing-est-chips" role="group" aria-label="Sample quest presets">
@@ -1905,7 +1940,7 @@
                 <span class="landing-feature-number">02 / QUESTS</span>
               </div>
               <h3>AI-guided effort &amp; XP</h3>
-              <p>Choose Daily or one-time Side quest. Gemini or Groq recommends Easy, Medium, or Hard and a fair XP reward; local estimates remain available if AI is offline.</p>
+              <p>Choose Daily or one-time Side quest. Gemini recommends Easy, Medium, or Hard and a fair XP reward; local estimates remain available if AI is offline.</p>
               <div class="landing-feature-mini" aria-hidden="true">
                 <div class="mini-tier-line"><span>Easy</span><b>Daily 10–20 · Side 15–35</b></div>
                 <div class="mini-tier-line active"><span>Medium</span><b>Daily 21–35 · Side 36–70</b></div>

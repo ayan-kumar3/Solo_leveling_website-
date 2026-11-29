@@ -249,8 +249,10 @@ Deno.serve(async (request: Request) => {
     keys.length !== expectedKeys.length ||
     keys.some((key, index) => key !== expectedKeys[index]) ||
     !title ||
+    title.length < 3 ||
     title.length > 64 ||
     !description ||
+    description.length < 10 ||
     description.length > 90 ||
     typeof minutes !== "number" ||
     !Number.isInteger(minutes) ||

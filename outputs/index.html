@@ -1443,7 +1443,34 @@
       </div>
     </div>
     <script>
-      const XP_PER_LEVEL = 500;
+      const XP_FOR_FIRST_LEVEL = 500;
+      const XP_LEVEL_STEP = 100;
+      function xpRequiredForLevel(level) {
+        return XP_FOR_FIRST_LEVEL + (Math.max(1, level) - 1) * XP_LEVEL_STEP;
+      }
+      function xpThresholdForLevel(level) {
+        let threshold = 0;
+        for (let current = 1; current < Math.max(1, level); current++)
+          threshold += xpRequiredForLevel(current);
+        return threshold;
+      }
+      function getLevelFromXP(xp) {
+        let lifetimeXP = Math.max(0, Number(xp) || 0),
+          level = 1;
+        while (lifetimeXP >= xpThresholdForLevel(level + 1)) level++;
+        return level;
+      }
+      function getLevelProgress(xp) {
+        const lifetimeXP = Math.max(0, Number(xp) || 0),
+          level = getLevelFromXP(lifetimeXP),
+          startXP = xpThresholdForLevel(level),
+          requiredXP = xpRequiredForLevel(level);
+        return {
+          level,
+          progressXP: lifetimeXP - startXP,
+          requiredXP,
+        };
+      }
       const initial = {
         xp: 0,
         level: 1,
@@ -1485,7 +1512,7 @@
       }
       function render() {
         const xp = Math.max(0, Number(state.xp) || 0);
-        state.level = Math.floor(xp / XP_PER_LEVEL) + 1;
+        state.level = getLevelFromXP(xp);
         state.questsDone = state.quests.filter((q) => q.done).length;
         $("#quest-count").textContent = state.quests.filter((q) => !q.done).length;
         $("#quests").innerHTML = state.quests
@@ -1508,9 +1535,9 @@
           ? renderGoals("daily", "DAILY GOALS") +
             renderGoals("side", "SIDE QUESTS")
           : '<div class="empty">Create your first goal to start building momentum.</div>';
-        const progress = xp % XP_PER_LEVEL;
-        $("#xp-label").textContent = `${progress.toLocaleString()} / ${XP_PER_LEVEL.toLocaleString()} XP`;
-        $("#xpbar").style.width = `${(progress / XP_PER_LEVEL) * 100}%`;
+        const levelProgress = getLevelProgress(xp);
+        $("#xp-label").textContent = `${levelProgress.progressXP.toLocaleString()} / ${levelProgress.requiredXP.toLocaleString()} XP`;
+        $("#xpbar").style.width = `${Math.min(100, (levelProgress.progressXP / levelProgress.requiredXP) * 100)}%`;
         $("#level-label").textContent = state.level;
         $("#level-badge").textContent = state.level;
         $("#total-xp").textContent = state.xp.toLocaleString();
@@ -1532,7 +1559,7 @@
             q.rewarded = true;
           }
           state.questsDone = state.quests.filter((x) => x.done).length;
-          let newLevel = Math.floor(state.xp / XP_PER_LEVEL) + 1;
+          let newLevel = getLevelFromXP(state.xp);
           if (newLevel > state.level) {
             state.level = newLevel;
             toast("✧ Level up! You reached level " + newLevel + "!");
