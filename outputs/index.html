@@ -1444,9 +1444,13 @@
     </div>
     <script>
       const XP_FOR_FIRST_LEVEL = 500;
-      const XP_LEVEL_STEP = 100;
+      const XP_LEVEL_GROWTH_RATE = 1.25;
       function xpRequiredForLevel(level) {
-        return XP_FOR_FIRST_LEVEL + (Math.max(1, level) - 1) * XP_LEVEL_STEP;
+        const currentLevel = Math.max(1, Math.floor(Number(level) || 1));
+        return Math.round(
+          XP_FOR_FIRST_LEVEL *
+            Math.pow(XP_LEVEL_GROWTH_RATE, currentLevel - 1),
+        );
       }
       function xpThresholdForLevel(level) {
         let threshold = 0;
@@ -1728,7 +1732,7 @@
             (total, amount) => total + Math.max(0, Number(amount) || 0),
             0,
           );
-          return `<h1>Progress</h1><p class="intro">A clear look at the work you’ve put in and the levels ahead.</p><div class="stats"><div class="stat"><div class="stathead">TOTAL EXPERIENCE</div><div class="statnum">${state.xp.toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">CURRENT LEVEL</div><div class="statnum">${state.level}</div></div><div class="stat"><div class="stathead">TASKS COMPLETED</div><div class="statnum">${state.questsDone}</div></div><div class="stat"><div class="stathead">ACTIVE GOALS</div><div class="statnum">${state.goals.length}</div></div></div><div class="card"><div class="cardhead"><div><h3>XP activity</h3><p>Experience earned from your completed work</p></div><span class="reward">+${weeklyXP.toLocaleString()} XP</span></div>${weeklyXP ? '<div class="chartbox"></div>' : '<div class="empty">Your XP activity will appear here as you complete tasks and make progress.</div>'}</div><div class="card"><div class="cardhead"><h3>Goal momentum</h3></div>${state.goals.map((g) => `<div class="goal"><div class="goalrow"><div class="goalicon">${esc2(g.icon)}</div><div class="goalname"><strong>${esc2(g.name)}</strong><small>${esc2(g.cat)} · ${g.type === "side" ? "Side quest" : "Daily goal"}</small></div><span class="goalpercent">${g.pct}%</span></div><div class="bar"><i style="width:${g.pct}%"></i></div></div>`).join("") || '<p class="intro">Add a goal to track your momentum.</p>'}</div>`;
+          return `<h1>Progress</h1><p class="intro">A clear look at the work you’ve put in and the levels ahead.</p><div class="stats"><div class="stat"><div class="stathead">TOTAL EXPERIENCE</div><div class="statnum">${state.xp.toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">CURRENT LEVEL</div><div class="statnum">${state.level}</div></div><div class="stat"><div class="stathead">TASKS COMPLETED</div><div class="statnum">${state.questsDone}</div></div><div class="stat"><div class="stathead">ACTIVE GOALS</div><div class="statnum">${state.goals.length}</div></div>          </div><div class="card"><div class="cardhead"><div><h3>XP activity</h3><p>Experience earned from your completed work</p></div><span class="reward">+${weeklyXP.toLocaleString()} XP</span></div>${weeklyXP ? '<div class="chartbox"></div>' : '<div class="empty">Your XP activity will appear here when you complete daily or side quests.</div>'}</div><div class="card"><div class="cardhead"><h3>Goal momentum</h3></div>${state.goals.map((g) => `<div class="goal"><div class="goalrow"><div class="goalicon">${esc2(g.icon)}</div><div class="goalname"><strong>${esc2(g.name)}</strong><small>${esc2(g.cat)} · ${g.type === "side" ? "Side quest" : "Daily goal"}</small></div><span class="goalpercent">${g.pct}%</span></div><div class="bar"><i style="width:${g.pct}%"></i></div></div>`).join("") || '<p class="intro">Add a goal to track your momentum.</p>'}</div>`;
         }
         function achievementsPage() {
           let achieved = [
@@ -1769,7 +1773,7 @@
             document.querySelector("#edit-profile").onclick = () =>
               toast("Profile editor is ready for your account connection");
             document.querySelector("#reset-data").onclick = () => {
-              if (confirm("Reset all goals, tasks, and progress in your Supabase account?")) {
+              if (confirm("Permanently clear all goals, quests, journal entries, XP, streaks, and completion records from your Supabase account?")) {
                 state = { ...initial };
                 save();
                 renderPage("Dashboard");

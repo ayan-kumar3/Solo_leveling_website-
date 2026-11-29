@@ -175,9 +175,6 @@
               /^#[0-9a-f]{6}$/i.test(goal.color)
                 ? goal.color
                 : "#bd9aff",
-            completionRewarded: Boolean(
-              goal.completionRewarded || pct >= 100,
-            ),
           };
         })
       : [];
@@ -463,7 +460,7 @@
     }
     persist();
   }
-  function xpAdd(n) {
+  function awardQuestXP(n) {
     n = Math.round(+n || 0);
     state.xp = Math.max(0, (state.xp || 0) + n);
     state.xpBalance = Math.max(0, state.xpBalance + n);
@@ -507,7 +504,7 @@
       );
       quest.rewarded = quest.questType !== "daily";
       quest.earnedXP = earned;
-      xpAdd(earned);
+      awardQuestXP(earned);
       feed(
         (quest.questType === "daily" ? "Daily quest cleared: " : "Quest cleared: ") +
           quest.name +
@@ -604,9 +601,9 @@
             <div class="goalicon tool-icon-purple">✦</div>
             <div class="tool-copy">
               <strong>Daily check-in</strong>
-              <small>Show up for yourself. Earn 10 XP once a day.</small>
+              <small>Show up for yourself and keep your daily rhythm.</small>
             </div>
-            <button class="primary" id="checkin-button">Check in · +10 XP</button>
+            <button class="primary" id="checkin-button">Daily check-in</button>
           </div>
           <div class="card daily-tool-card" id="focus-card">
             <div class="goalicon tool-icon-cyan">◷</div>
@@ -655,16 +652,16 @@
     if (c) {
       let done = state.checkinDate === dayKey();
       c.disabled = done;
-      c.textContent = done ? "Checked in ✓" : "Check in · +10 XP";
+      c.textContent = done ? "Checked in ✓" : "Daily check-in";
       c.classList.toggle("secondary", done);
       c.onclick = () => {
         if (state.checkinDate === dayKey()) return;
         state.checkinDate = dayKey();
         state.checkinsCount = (state.checkinsCount || 0) + 1;
-        xpAdd(10);
-        feed("Daily check-in · +10 XP");
+        markActiveDay();
+        feed("Daily check-in completed");
         route("Dashboard", false);
-        toast("Check-in complete · +10 XP");
+        toast("Daily check-in complete");
       };
     }
     let sel = $("#focus-length", host),
@@ -700,9 +697,9 @@
               timerId = null;
               btn.textContent = "Start";
               fcard?.classList.remove("focus-running");
-              toast("Focus session complete · +25 XP");
-              xpAdd(25);
-              feed("Focus session complete · +25 XP");
+              markActiveDay();
+              toast("Focus session complete");
+              feed("Focus session completed");
             }
           }, 1000);
         }
@@ -774,19 +771,17 @@
   function advanceGoal(goal) {
     if (goal.pct >= 100) return toast("This goal is already complete");
     goal.pct = Math.min(100, (Number(goal.pct) || 0) + 10);
-    const finished = goal.pct === 100 && !goal.completionRewarded;
-    if (finished) goal.completionRewarded = true;
-    const reward = finished ? 60 : 15;
-    xpAdd(reward);
+    markActiveDay();
+    const finished = goal.pct === 100;
     feed(
       finished
-        ? `Goal completed: ${goal.name} · +${reward} XP`
-        : `Goal progress updated: ${goal.name} · +${reward} XP`,
+        ? `Goal completed: ${goal.name}`
+        : `Goal progress updated: ${goal.name} · ${goal.pct}%`,
     );
-    toast(finished ? `Goal completed · +${reward} XP` : `Progress saved · +${reward} XP`);
+    toast(finished ? "Goal completed" : "Progress saved");
   }
   function goalCardMarkup(goal, index, actionAttribute) {
-    return `<div class="rowline goal-list-item"><div class="fill"><strong>${esc(goal.name)}</strong><small style="display:block;color:#858ba7;margin-top:4px">${esc(goal.cat)} · ${goal.target ? `Target ${dateShort(goal.target)}` : goal.type === "side" ? "Side quest" : "Daily goal"}</small><div class="bar"><i style="width:${Math.min(goal.pct || 0, 100)}%"></i></div></div><span class="pill">${goal.pct || 0}%</span><button class="mini-action" ${actionAttribute}="${index}" ${goal.pct >= 100 ? "disabled" : ""}>+10% · XP</button></div>`;
+    return `<div class="rowline goal-list-item"><div class="fill"><strong>${esc(goal.name)}</strong><small style="display:block;color:#858ba7;margin-top:4px">${esc(goal.cat)} · ${goal.target ? `Target ${dateShort(goal.target)}` : goal.type === "side" ? "Side quest" : "Daily goal"}</small><div class="bar"><i style="width:${Math.min(goal.pct || 0, 100)}%"></i></div></div><span class="pill">${goal.pct || 0}%</span><button class="mini-action" ${actionAttribute}="${index}" ${goal.pct >= 100 ? "disabled" : ""}>+10% progress</button></div>`;
   }
   function paintGoals() {
     let box = $("#goals-pro");
@@ -806,7 +801,7 @@
       ? gs
           .map(
             (g) =>
-              `<div class="card"><div class="cardhead">${badgeIcon(g)}<span class="pill">${g.type === "side" ? "Side quest" : "Daily goal"}</span></div><h3 style="font:600 14px var(--display);margin:4px 0 5px">${esc(g.name)}</h3><p style="color:#888eaa;font-size:10px;margin:0 0 12px">${esc(g.cat)} · ${g.target ? `Target ${dateShort(g.target)}` : "Keep building your momentum"}</p><div class="bar"><i style="width:${Math.min(g.pct, 100)}%"></i></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span style="font-size:10px;color:#c7b1ff">${g.pct}% complete</span><div class="actionrow"><button class="mini-action" data-goal-progress="${g.i}" ${g.pct >= 100 ? "disabled" : ""}>+10% · XP</button><button class="mini-action" data-goal-edit="${g.i}">Edit</button><button class="mini-action" data-goal-remove="${g.i}" title="Delete goal">×</button></div></div></div>`,
+              `<div class="card"><div class="cardhead">${badgeIcon(g)}<span class="pill">${g.type === "side" ? "Side quest" : "Daily goal"}</span></div><h3 style="font:600 14px var(--display);margin:4px 0 5px">${esc(g.name)}</h3><p style="color:#888eaa;font-size:10px;margin:0 0 12px">${esc(g.cat)} · ${g.target ? `Target ${dateShort(g.target)}` : "Keep building your momentum"}</p><div class="bar"><i style="width:${Math.min(g.pct, 100)}%"></i></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span style="font-size:10px;color:#c7b1ff">${g.pct}% complete</span><div class="actionrow"><button class="mini-action" data-goal-progress="${g.i}" ${g.pct >= 100 ? "disabled" : ""}>+10% progress</button><button class="mini-action" data-goal-edit="${g.i}">Edit</button><button class="mini-action" data-goal-remove="${g.i}" title="Delete goal">×</button></div></div></div>`,
           )
           .join("")
       : '<div class="empty" style="grid-column:1/-1">No goals found. Create a goal to make your next step count.</div>';
@@ -847,7 +842,7 @@
     );
   }
   function questsView() {
-    return `<h1>Quest Board</h1><p class="intro">Daily quests are repeatable and reward once per day. Side quests are optional one-time missions. AI estimates effort and XP; every quest reward is capped by its type and difficulty.</p><div class="tools"><button class="primary" data-new-quest>＋ Add quest</button><input id="quest-search-pro" placeholder="Find a quest…"><select id="quest-state-filter"><option value="all">All quests</option><option value="active">Active</option><option value="done">Completed</option></select><select id="quest-sort-pro"><option value="default">Sort: current order</option><option value="reward">Sort: XP reward</option><option value="name">Sort: name</option></select></div><div id="quests-pro" class="card"></div><div class="card"><div class="cardhead"><div><h3>Side-quest goals</h3><p>Bigger milestones that stay connected to your progress.</p></div></div><div id="side-quest-goals"></div></div>`;
+    return `<h1>Quest Board</h1><p class="intro">Daily quests are repeatable and award XP once per day when completed. Side quests are optional one-time missions that award XP on completion. AI estimates effort and XP; every reward is capped by quest type and difficulty.</p><div class="tools"><button class="primary" data-new-quest>＋ Add quest</button><input id="quest-search-pro" placeholder="Find a quest…"><select id="quest-state-filter"><option value="all">All quests</option><option value="active">Active</option><option value="done">Completed</option></select><select id="quest-sort-pro"><option value="default">Sort: current order</option><option value="reward">Sort: XP reward</option><option value="name">Sort: name</option></select></div><div id="quests-pro" class="card"></div><div class="card"><div class="cardhead"><div><h3>Side-quest goals</h3><p>Bigger milestones that stay connected to your progress.</p></div></div><div id="side-quest-goals"></div></div>`;
   }
   function paintSideQuestGoals() {
     const box = $("#side-quest-goals");
@@ -1004,7 +999,7 @@
               state.goals.length,
           )
         : 0;
-    return `<h1>Progress</h1><p class="intro">See the consistency behind your growth and where your effort is going.</p><div class="stats"><div class="stat"><div class="stathead">LIFETIME EXPERIENCE</div><div class="statnum">${(state.xp || 0).toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">XP RESERVE</div><div class="statnum">${(state.xpBalance || 0).toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">CURRENT LEVEL</div><div class="statnum">${state.level}</div></div><div class="stat"><div class="stathead">QUEST COMPLETION</div><div class="statnum">${done}<small> / ${all}</small></div></div><div class="stat"><div class="stathead">AVG. GOAL PROGRESS</div><div class="statnum">${avg}<small>%</small></div></div></div><div class="pro-grid"><div class="card"><div class="cardhead"><div><h3>Weekly experience</h3><p>Recent XP activity</p></div></div><div class="chartbox"></div></div><div class="card"><div class="cardhead"><div><h3>Goal progress</h3><p>One step at a time</p></div></div>${state.goals.map((g) => `<div class="goal"><div class="goalrow">${badgeIcon(g)}<div class="goalname"><strong>${esc(g.name)}</strong><small>${esc(g.cat)} · ${g.type === "side" ? "Side quest" : "Daily goal"}</small></div><span class="goalpercent">${g.pct}%</span></div><div class="bar"><i style="width:${Math.min(g.pct, 100)}%"></i></div></div>`).join("") || '<div class="empty">Add your first goal to begin tracking progress.</div>'}</div></div><div class="card"><div class="cardhead"><h3>Recent activity</h3></div>${
+    return `<h1>Progress</h1><p class="intro">XP comes only from completed quests. Each level requires 25% more XP than the last.</p><div class="stats"><div class="stat"><div class="stathead">LIFETIME EXPERIENCE</div><div class="statnum">${(state.xp || 0).toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">XP RESERVE</div><div class="statnum">${(state.xpBalance || 0).toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">CURRENT LEVEL</div><div class="statnum">${state.level}</div></div><div class="stat"><div class="stathead">QUEST COMPLETION</div><div class="statnum">${done}<small> / ${all}</small></div></div><div class="stat"><div class="stathead">AVG. GOAL PROGRESS</div><div class="statnum">${avg}<small>%</small></div></div></div><div class="pro-grid"><div class="card"><div class="cardhead"><div><h3>Weekly experience</h3><p>Recent XP activity</p></div></div><div class="chartbox"></div></div><div class="card"><div class="cardhead"><div><h3>Goal progress</h3><p>One step at a time</p></div></div>${state.goals.map((g) => `<div class="goal"><div class="goalrow">${badgeIcon(g)}<div class="goalname"><strong>${esc(g.name)}</strong><small>${esc(g.cat)} · ${g.type === "side" ? "Side quest" : "Daily goal"}</small></div><span class="goalpercent">${g.pct}%</span></div><div class="bar"><i style="width:${Math.min(g.pct, 100)}%"></i></div></div>`).join("") || '<div class="empty">Add a goal to begin tracking progress.</div>'}</div></div><div class="card"><div class="cardhead"><h3>Recent activity</h3></div>${
       (db().activity || [])
         .slice(0, 6)
         .map(
@@ -1372,7 +1367,7 @@
             <form id="quest-form">
               <div class="field"><label for="quest-title-input">QUEST NAME</label><input id="quest-title-input" maxlength="64" required placeholder="e.g. Review chapter notes"></div>
               <div class="field"><label for="quest-desc-input">WHAT DOES COMPLETION LOOK LIKE?</label><input id="quest-desc-input" maxlength="90" placeholder="Describe the outcome you want to achieve"></div>
-              <div class="field"><label for="quest-type-input">QUEST TYPE</label><select id="quest-type-input"><option value="daily">Daily quest · repeatable</option><option value="side">Side quest · one-time</option></select><small>Daily quests reset each day and can earn XP once daily. Side quests are optional missions that pay once.</small></div>
+              <div class="field"><label for="quest-type-input">QUEST TYPE</label><select id="quest-type-input"><option value="daily">Daily quest · repeatable</option><option value="side">Side quest · one-time</option></select><small>Daily quests reset each day and award XP once when completed. Side quests are one-time missions and award XP on completion.</small></div>
               <div class="quest-ai-panel" id="quest-ai-panel" data-state="idle">
                 <div class="quest-ai-heading"><div><span class="quest-ai-kicker">AI EFFORT &amp; XP ASSESSMENT</span><strong>Choose your assistant</strong></div><span class="quest-ai-secure">PRIVATE &amp; SECURE</span></div>
                 <div class="quest-ai-provider-grid" role="group" aria-label="Preferred AI provider">
@@ -1868,7 +1863,7 @@
       desc: "See your permanent level, today’s at-risk XP protection notice, active goals, and daily quests without clutter.",
       html: `<div class="lp-mock-dash">
         <div class="lp-mock-banner">
-          <div><span class="lp-mock-chip">EXAMPLE · LEVEL 3</span><h4>Lifetime XP: 1,250 XP</h4><p>Permanent progression · 150 / 700 XP to Lv. 4</p></div>
+          <div><span class="lp-mock-chip">EXAMPLE · LEVEL 3</span><h4>Lifetime XP: 1,250 XP</h4><p>Permanent progression · 125 / 781 XP to Lv. 4</p></div>
           <div class="lp-mock-reserve"><span>XP RESERVE</span><strong>1,250 XP</strong><small>Protected today</small></div>
         </div>
         <div class="lp-mock-grid2">
@@ -3181,10 +3176,10 @@
         if (state.checkinDate === dayKey()) return;
         state.checkinDate = dayKey();
         state.checkinsCount = (state.checkinsCount || 0) + 1;
-        xpAdd(10);
-        feed("Daily check-in · +10 XP");
+        markActiveDay();
+        feed("Daily check-in completed");
         draw();
-        toast("Check-in complete · +10 XP");
+        toast("Daily check-in complete");
         return;
       }
       let fs = e.target.closest("#focus-start");
@@ -3221,7 +3216,6 @@
           cat,
           type,
           pct: 0,
-          completionRewarded: false,
           icon: icons[cat] || "✦",
           color: "#bd9aff",
           ...(target ? { target } : {}),

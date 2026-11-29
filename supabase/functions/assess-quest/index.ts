@@ -21,6 +21,7 @@ const responseSchema = {
 const prompt = [
   "Assess the likely effort of the user's quest as exactly very_easy, easy, medium, tough, or very_tough, and recommend a fair integer XP reward.",
   "Base the assessment only on scope, complexity, effort, duration, and context in the supplied title and description.",
+  "Use a demanding but fair standard: when two adjacent categories are similarly plausible, prefer the higher one, especially for multi-step work or sustained durations. Reserve very_easy and easy for genuinely brief, uncomplicated actions; use tough or very_tough for substantial sustained or complex work. Do not inflate trivial tasks.",
   "For a daily quest, use 5-9 XP for very_easy, 10-20 for easy, 21-35 for medium, 36-50 for tough, or 51-70 for very_tough. For a one-time side quest, use 5-14 XP for very_easy, 15-35 for easy, 36-70 for medium, 71-120 for tough, or 121-180 for very_tough.",
   "durationMinutes is the user's total estimated duration in minutes and may be as high as 43,200.",
   "Daily quests repeat each day; side quests are one-time. Do not recommend levels, streaks, or changes to these reward ranges.",
