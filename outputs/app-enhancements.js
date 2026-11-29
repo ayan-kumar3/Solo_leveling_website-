@@ -75,10 +75,22 @@
       very_tough: [121, 180],
     },
   };
-  const categoryLabel = (category) =>
-    String(category || "easy")
-      .replace(/_/g, " ")
-      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const categoryLabel = (category) => {
+    const normalized = String(category || "easy")
+      .toLowerCase()
+      .replace(/[\s-]+/g, "_");
+    const labels = {
+      very_easy: "Very easy",
+      easy: "Easy",
+      medium: "Medium",
+      tough: "Difficult",
+      very_tough: "Very difficult",
+    };
+    return labels[normalized] ||
+      normalized.replace(/_/g, " ").replace(/\b\w/g, (letter) =>
+        letter.toUpperCase()
+      );
+  };
   function readQuestDuration() {
     const parts = [
       $("#quest-days-input"),
@@ -762,6 +774,23 @@
       $("#goal-type").value = g.type || "daily";
       $("#goal-target").value = g.target || "";
     }
+    const aiQuestButton = $("#create-ai-quest");
+    if (aiQuestButton) {
+      aiQuestButton.hidden = index !== null;
+      aiQuestButton.onclick = () => {
+        const title = $("#goal-title").value.trim();
+        const type = $("#goal-type").value;
+        newQuest();
+        $("#quest-title-input").value = title;
+        $("#quest-type-input").value = type;
+        $("#quest-title-input").dispatchEvent(
+          new Event("input", { bubbles: true }),
+        );
+        $("#quest-type-input").dispatchEvent(
+          new Event("change", { bubbles: true }),
+        );
+      };
+    }
     $("#modal").classList.add("open");
     $("#goal-title").focus();
   }
@@ -1380,7 +1409,7 @@
                 <p class="quest-ai-reason" id="quest-ai-reason" hidden></p>
                 <button type="button" class="quest-ai-retry" id="quest-ai-retry" hidden>Retry assessment</button>
               </div>
-              <div class="field quest-ai-edit-field" id="quest-ai-edit-field" hidden><label for="quest-ai-category-edit">EFFORT · YOU CAN CORRECT THIS</label><select id="quest-ai-category-edit"><option value="very_easy">Very easy</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="tough">Tough</option><option value="very_tough">Very tough</option></select><small id="quest-ai-edit-reason"></small></div>
+              <div class="field quest-ai-edit-field" id="quest-ai-edit-field" hidden><label for="quest-ai-category-edit">EFFORT · YOU CAN CORRECT THIS</label><select id="quest-ai-category-edit"><option value="very_easy">Very easy</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="tough">Difficult</option><option value="very_tough">Very difficult</option></select><small id="quest-ai-edit-reason"></small></div>
               <fieldset class="field quest-duration-field"><legend>ESTIMATED TIME</legend><div class="quest-duration-grid"><label for="quest-days-input">Days<input id="quest-days-input" type="number" min="0" max="30" step="1" value="0" inputmode="numeric"></label><label for="quest-hours-input">Hours<input id="quest-hours-input" type="number" min="0" max="23" step="1" value="0" inputmode="numeric"></label><label for="quest-minutes-input">Minutes<input id="quest-minutes-input" type="number" min="0" max="59" step="1" value="30" inputmode="numeric"></label></div><small id="quest-effort-hint">Set an estimate from 5 minutes up to 30 days. AI uses it to assess effort and XP.</small></fieldset>
               <div class="field"><label for="quest-due-input">DUE DATE (OPTIONAL)</label><input id="quest-due-input" type="date"></div>
               <div class="modalactions"><button type="button" class="secondary" id="quest-cancel">Cancel</button><button class="primary">Save quest</button></div>
@@ -2042,11 +2071,11 @@
                 <span class="landing-feature-number">02 / QUESTS</span>
               </div>
               <h3>AI-guided effort &amp; XP</h3>
-              <p>Choose Gemini or Groq for a very easy-to-very tough assessment and fair XP reward. If the selected AI is unavailable, the other provider is tried automatically.</p>
+              <p>Choose Gemini or Groq for a very easy-to-very difficult assessment and fair XP reward. If the selected AI is unavailable, the other provider is tried automatically.</p>
               <div class="landing-feature-mini" aria-hidden="true">
                 <div class="mini-tier-line"><span>Very easy → Easy</span><b>Daily 5–20 · Side 5–35</b></div>
                 <div class="mini-tier-line active"><span>Medium</span><b>Daily 21–35 · Side 36–70</b></div>
-                <div class="mini-tier-line"><span>Tough → Very tough</span><b>Daily 36–70 · Side 71–180</b></div>
+                <div class="mini-tier-line"><span>Difficult → Very difficult</span><b>Daily 36–70 · Side 71–180</b></div>
               </div>
             </article>
             <article class="landing-feature">
