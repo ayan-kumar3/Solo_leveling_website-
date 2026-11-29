@@ -1654,3 +1654,86 @@ body.light-mode .pageview .auth-account-card{
 @media(max-width:410px){
   .greeting-actions>button{padding:8px 9px;font-size:10px}
 }
+
+.effort-very-easy{color:#8ce8d3;background:rgba(100,211,183,.12);border:1px solid rgba(100,211,183,.28)}
+.effort-very-tough{color:#ff91ad;background:rgba(255,97,135,.15);border:1px solid rgba(255,97,135,.34)}
+html{
+  scroll-behavior:smooth;
+  scrollbar-color:#8068b5 #0b0d19;
+  scrollbar-width:thin;
+}
+*{
+  scrollbar-color:#8068b5 #0b0d19;
+  scrollbar-width:thin;
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:rgba(9,11,23,.88)}
+::-webkit-scrollbar-thumb{
+  border:2px solid rgba(9,11,23,.88);
+  border-radius:99px;
+  background:linear-gradient(180deg,#aa89eb,#66528f);
+}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#c1a6ff,#8068b5)}
+.quest-modal{
+  scrollbar-gutter:stable;
+  scroll-behavior:smooth;
+}
+.quest-modal-back.open .quest-modal{
+  animation:quest-modal-enter .34s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes quest-modal-enter{
+  from{opacity:0;transform:translateY(12px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.quest-modal .quest-duration-field{
+  min-width:0;
+  padding:0;
+  border:0;
+}
+.quest-modal .quest-duration-field legend{
+  margin-bottom:8px;
+  color:#a7abc1;
+  font-size:10px;
+}
+.quest-duration-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+}
+.quest-duration-grid label{
+  display:grid;
+  gap:6px;
+  color:#aaa4c2;
+  font-size:10px;
+}
+.quest-modal .quest-duration-grid input{
+  min-width:0;
+  width:100%;
+}
+.quest-modal .modalactions{
+  position:sticky;
+  bottom:-23px;
+  z-index:1;
+  margin:16px -23px -23px;
+  padding:13px 23px 17px;
+  border-top:1px solid rgba(180,164,224,.13);
+  background:linear-gradient(180deg,rgba(15,16,34,.91),rgba(12,14,30,.99));
+  backdrop-filter:blur(14px);
+}
+body.light-mode .quest-modal .quest-duration-field legend,
+body.light-mode .quest-duration-grid label{color:#6e6683}
+body.light-mode .quest-modal .modalactions{
+  background:linear-gradient(180deg,rgba(255,255,255,.92),#faf8ff);
+}
+@media(max-width:420px){
+  .quest-duration-grid{gap:7px}
+  .quest-modal .modalactions{
+    bottom:-19px;
+    margin:14px -19px -19px;
+    padding:12px 19px 15px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html,.quest-modal{scroll-behavior:auto}
+  .quest-modal-back.open .quest-modal{animation:none}
+}
