@@ -1291,6 +1291,7 @@
           );
         input.value = String(next);
         input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
       };
       if (input.dataset.durationStepperBound !== "true") {
         input.addEventListener("input", () => refresh(input));
@@ -1318,17 +1319,12 @@
           : preferredQuestProvider;
     form.dataset.goalAssessmentSession = session;
     const localAssessment = () => {
-        const title = $("#goal-title").value.trim(),
-          details = $("#goal-description").value.trim(),
-          duration = readGoalDuration(),
-          type = $("#goal-type").value === "daily" ? "daily" : "side";
-        return localGoalAssessment(
-          title,
-          details,
-          duration.minutes,
-          type,
-        );
-      },
+      const title = $("#goal-title").value.trim(),
+        details = $("#goal-description").value.trim(),
+        duration = readGoalDuration(),
+        type = $("#goal-type").value === "daily" ? "daily" : "side";
+      return localGoalAssessment(title, details, duration.minutes, type);
+    },
       setPanel = (nextState, message, result = null, source = "ai") => {
         panel.dataset.state = nextState;
         status.textContent = message;
@@ -1446,7 +1442,7 @@
               return;
             setPanel(
               "error",
-              `${error instanceof Error ? error.message : "AI assessment failed."} You can retry or save the local estimate.`,
+              `${error instanceof Error ? error.message : "AI assessment failed."} Retry or switch providers; you can also save the clearly marked local estimate.`,
               null,
               "local",
             );
@@ -1478,7 +1474,6 @@
       };
     });
     ["#goal-title", "#goal-description", "#goal-target"].forEach((selector) => {
-      $(selector).oninput = scheduleAssessment;
       $(selector).onchange = scheduleAssessment;
     });
     $("#goal-category").onchange = scheduleAssessment;
@@ -1488,7 +1483,6 @@
       "#goal-effort-hours",
       "#goal-effort-minutes",
     ].forEach((selector) => {
-      $(selector).oninput = scheduleAssessment;
       $(selector).onchange = scheduleAssessment;
     });
     bindDurationSteppers(form);
@@ -1496,6 +1490,59 @@
     form.dataset.goalAssessmentState = "idle";
     updatePreview();
     scheduleAssessment();
+  }
+  const providerFailureText = {
+    quota_or_rate_limit: "quota or rate limit reached",
+    invalid_model_configuration: "model configuration is invalid",
+    invalid_model: "configured model is unavailable",
+    invalid_json: "returned malformed JSON",
+    empty_response: "returned no assessment",
+    invalid_assessment: "returned data outside the allowed schema",
+    timeout: "request timed out",
+    provider_unavailable: "service is temporarily unavailable",
+    provider_request_failed: "rejected the request",
+    request_failed: "request failed",
+  };
+  async function assessmentFailureMessage(error) {
+    const response = error?.context;
+    if (!response || typeof response.clone !== "function")
+      return "The Supabase assessment function could not be reached. Check the connection and function deployment.";
+    let payload;
+    try {
+      payload = await response.clone().json();
+    } catch {
+      return "The Supabase assessment function returned an unreadable error. Check its logs; no AI result was used.";
+    }
+    if (payload?.code !== "both_providers_failed")
+      return "The Supabase assessment function is temporarily unavailable. Check its logs; no AI result was used.";
+    const failures = payload?.failures;
+    if (!failures || typeof failures !== "object")
+      return "Both AI providers failed. Check their quotas or rate limits and the Supabase function logs. No AI result was used.";
+    const descriptions = ["gemini", "groq"].flatMap((provider) => {
+      const code = failures[provider];
+      const providerName = provider === "gemini" ? "Gemini" : "Groq",
+        secretName =
+          provider === "gemini" ? "GEMINI_API_KEY" : "GROQ_API_KEY";
+      if (code === "missing_api_key")
+        return [
+          `${providerName}: ${secretName} is missing from this project's Supabase Edge Function Secrets.`,
+        ];
+      if (code === "invalid_api_key")
+        return [
+          `${providerName}: ${secretName} was rejected; verify it with the provider and update it in this project's Supabase Edge Function Secrets.`,
+        ];
+      if (
+        typeof code !== "string" ||
+        !Object.prototype.hasOwnProperty.call(providerFailureText, code)
+      )
+        return [];
+      return [
+        `${providerName}: ${providerFailureText[code]}.`,
+      ];
+    });
+    if (!descriptions.length)
+      return "Both AI providers failed. Check their quotas or rate limits and the Supabase function logs. No AI result was used.";
+    return `Both AI providers failed. ${descriptions.join(" ")} No AI result was used.`;
   }
   function requestQuestAssessment(payload) {
     const key = JSON.stringify([
@@ -1509,13 +1556,11 @@
       return questAssessmentRequests.get(key);
     const request = authClient.functions
       .invoke("assess-quest", { body: payload })
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (error) {
           const status = Number(error?.context?.status || error?.status || 0);
           if (status === 503)
-            throw new Error(
-              "Both AI providers failed. Check GEMINI_API_KEY and GROQ_API_KEY in Supabase Edge Function Secrets and review the function logs.",
-            );
+            throw new Error(await assessmentFailureMessage(error));
           if (status === 401)
             throw new Error(
               "Your sign-in session is invalid. Sign in again to use AI assessment.",
@@ -1523,6 +1568,22 @@
           if (status === 404)
             throw new Error(
               "The Supabase assess-quest function is not deployed for this project.",
+            );
+          if (status === 400)
+            throw new Error(
+              "The assessment details were rejected. Check the title, description, duration, and quest type.",
+            );
+          if (status === 408 || status === 504)
+            throw new Error(
+              "The assessment request timed out. Retry or switch providers.",
+            );
+          if (status === 429)
+            throw new Error(
+              "Supabase rate-limited the assessment request. Wait briefly before retrying.",
+            );
+          if (status >= 500)
+            throw new Error(
+              `The Supabase assessment function failed (HTTP ${status}). Check its logs and retry.`,
             );
           if (status)
             throw new Error(
@@ -1975,8 +2036,8 @@
           setPanel(
             "ready",
             result.provider === selectedProvider
-              ? `${providerName} suggested an effort level and XP reward.`
-              : `${providerName} was unavailable; ${result.provider === "gemini" ? "Gemini" : "Groq"} completed the backup assessment.`,
+              ? `${providerName} assessed the task effort; ASCEND calculated the XP reward.`
+              : `${providerName} was unavailable; ${result.provider === "gemini" ? "Gemini" : "Groq"} assessed the task effort, and ASCEND calculated the XP reward.`,
             result,
           );
           updateEstimate();
@@ -3608,17 +3669,32 @@
         toast("Complete the goal details and estimated effort first.");
         return;
       }
-      if (assessmentState === "pending" || assessmentState === "idle") {
+      const isAI = assessmentState === "ready" && assessmentSource === "ai",
+        isLocal = assessmentState === "error" && assessmentSource === "local";
+      if (!isAI && !isLocal) {
         toast("Wait for the assessment, or complete the required details.");
         return;
       }
-      const isAI = assessmentState === "ready" && assessmentSource === "ai",
-        previous =
+      const previous =
           goalEditIndex === null ? null : state.goals[goalEditIndex],
-        local = localGoalAssessment(name, description, duration.minutes, type),
-        goalXP = Number(e.target.dataset.goalAIXP) || local.recommendedXP,
-        goalCategory = e.target.dataset.goalAICategory || local.category,
+        local = isLocal
+          ? localGoalAssessment(name, description, duration.minutes, type)
+          : null,
+        goalXP = isAI
+          ? Number(e.target.dataset.goalAIXP)
+          : local.recommendedXP,
+        goalCategory = isAI
+          ? e.target.dataset.goalAICategory
+          : local.category,
         goalProvider = isAI ? e.target.dataset.goalAIProvider || "" : "";
+      if (
+        !Number.isInteger(goalXP) ||
+        !questAICategories.includes(goalCategory) ||
+        (isAI && !goalProvider)
+      ) {
+        toast("The assessment is incomplete. Retry before saving this goal.");
+        return;
+      }
       let message;
       const assessmentLabel = isAI ? "AI assessment" : "Local estimate",
         difficultyLabel = categoryLabel(goalCategory),
