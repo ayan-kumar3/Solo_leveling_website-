@@ -1443,9 +1443,36 @@
           <fieldset class="field quest-duration-field goal-duration-field">
             <legend>ESTIMATED EFFORT</legend>
             <div class="quest-duration-grid">
-              <label for="goal-effort-days">Days<input id="goal-effort-days" type="number" min="0" max="30" step="1" value="0" inputmode="numeric"></label>
-              <label for="goal-effort-hours">Hours<input id="goal-effort-hours" type="number" min="0" max="23" step="1" value="0" inputmode="numeric"></label>
-              <label for="goal-effort-minutes">Minutes<input id="goal-effort-minutes" type="number" min="0" max="59" step="1" value="30" inputmode="numeric"></label>
+              <div class="duration-control">
+                <label for="goal-effort-days">Days</label>
+                <div class="duration-stepper">
+                  <input id="goal-effort-days" type="number" min="0" max="30" step="1" value="0" inputmode="numeric">
+                  <div class="duration-stepper-buttons">
+                    <button type="button" data-duration-step="+1" data-step-target="goal-effort-days" aria-label="Increase goal effort days"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 7 3-3 3 3"/></svg></button>
+                    <button type="button" data-duration-step="-1" data-step-target="goal-effort-days" aria-label="Decrease goal effort days"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 5 3 3 3-3"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="duration-control">
+                <label for="goal-effort-hours">Hours</label>
+                <div class="duration-stepper">
+                  <input id="goal-effort-hours" type="number" min="0" max="23" step="1" value="0" inputmode="numeric">
+                  <div class="duration-stepper-buttons">
+                    <button type="button" data-duration-step="+1" data-step-target="goal-effort-hours" aria-label="Increase goal effort hours"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 7 3-3 3 3"/></svg></button>
+                    <button type="button" data-duration-step="-1" data-step-target="goal-effort-hours" aria-label="Decrease goal effort hours"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 5 3 3 3-3"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="duration-control">
+                <label for="goal-effort-minutes">Minutes</label>
+                <div class="duration-stepper">
+                  <input id="goal-effort-minutes" type="number" min="0" max="59" step="1" value="30" inputmode="numeric">
+                  <div class="duration-stepper-buttons">
+                    <button type="button" data-duration-step="+1" data-step-target="goal-effort-minutes" aria-label="Increase goal effort minutes"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 7 3-3 3 3"/></svg></button>
+                    <button type="button" data-duration-step="-1" data-step-target="goal-effort-minutes" aria-label="Decrease goal effort minutes"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 5 3 3 3-3"/></svg></button>
+                  </div>
+                </div>
+              </div>
             </div>
             <small>Estimate the work involved, up to 30 days. The target date below helps the AI understand your timeline.</small>
           </fieldset>

@@ -175,12 +175,12 @@ body.light-mode .quest-modal select option:checked,body.light-mode .pageview sel
 .goal-duration-field{width:100%;min-width:0;min-inline-size:0;padding:0;border:0;box-sizing:border-box}
 .goal-duration-field legend{margin-bottom:7px;color:#a7abc1;font-size:10px}
 .goal-duration-field .quest-duration-grid{width:100%;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.goal-duration-field .quest-duration-grid label{min-width:0;display:grid;gap:6px;color:#a7abc1;font-size:9px}
+.goal-duration-field .quest-duration-grid .duration-control>label{min-width:0;display:grid;gap:6px;color:#a7abc1;font-size:9px}
 .goal-duration-field .quest-duration-grid input{width:100%;min-width:0;box-sizing:border-box;padding:8px 6px;background:#0b0e1b;border:1px solid #2b2e48;border-radius:8px;color:#f3f0ff}
 .goal-duration-field small{color:#858ba7;font-size:9px;line-height:1.5}
 .quest-ai-local-preview{margin:8px 0 0;color:#a9a5c1;font-size:9px;line-height:1.5}
 .quest-ai-local-preview[hidden]{display:none!important}
-body.light-mode .goal-duration-field legend,body.light-mode .goal-duration-field .quest-duration-grid label{color:#6e6683}
+body.light-mode .goal-duration-field legend,body.light-mode .goal-duration-field .duration-control>label{color:#6e6683}
 body.light-mode .goal-duration-field .quest-duration-grid input{background:#fff;border-color:#d8d1e8;color:#29243c}
 body.light-mode .goal-duration-field small,body.light-mode .quest-ai-local-preview{color:#746b89}
 @media(max-width:420px){.goal-modal{padding:18px}.goal-duration-field .quest-duration-grid{gap:6px}}
@@ -1717,16 +1717,28 @@ html{
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:9px;
 }
-.quest-duration-grid label{
+.quest-duration-grid .duration-control>label{
   display:grid;
   gap:6px;
   color:#aaa4c2;
   font-size:10px;
 }
-.quest-modal .quest-duration-grid input{
+.quest-modal .quest-duration-grid .duration-stepper input{
   min-width:0;
   width:100%;
 }
+.duration-control{display:grid;min-width:0;gap:6px}
+.duration-stepper{display:grid;grid-template-columns:minmax(0,1fr) 27px;align-items:stretch;gap:5px;min-width:0}
+.duration-stepper input[type=number]{min-width:0;width:100%;box-sizing:border-box;appearance:textfield;-moz-appearance:textfield}
+.duration-stepper input[type=number]::-webkit-inner-spin-button,.duration-stepper input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.duration-stepper-buttons{display:grid;grid-template-rows:1fr 1fr;overflow:hidden;border:1px solid rgba(157,143,194,.3);border-radius:8px;background:rgba(15,17,34,.88)}
+.duration-stepper-buttons button{display:grid;place-items:center;min-width:0;min-height:17px;padding:0;border:0;background:transparent;color:#c5b4eb;cursor:pointer;transition:background .14s,color .14s}
+.duration-stepper-buttons button+button{border-top:1px solid rgba(157,143,194,.22)}
+.duration-stepper-buttons button:hover:not(:disabled){background:rgba(157,112,255,.2);color:#fff}
+.duration-stepper-buttons button:active:not(:disabled){background:rgba(157,112,255,.32)}
+.duration-stepper-buttons button:focus-visible{position:relative;z-index:1;outline:2px solid #c5a6ff;outline-offset:-2px}
+.duration-stepper-buttons button:disabled{color:#68627a;cursor:not-allowed}
+.duration-stepper-buttons svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
 .quest-modal .modalactions{
   position:sticky;
   bottom:-23px;
@@ -1738,12 +1750,18 @@ html{
   backdrop-filter:blur(14px);
 }
 body.light-mode .quest-modal .quest-duration-field legend,
-body.light-mode .quest-duration-grid label{color:#6e6683}
+body.light-mode .quest-duration-grid .duration-control>label{color:#6e6683}
+body.light-mode .duration-stepper-buttons{border-color:#d8d1e8;background:#f8f6fc}
+body.light-mode .duration-stepper-buttons button{color:#71599e}
+body.light-mode .duration-stepper-buttons button+button{border-color:#e4deee}
+body.light-mode .duration-stepper-buttons button:hover:not(:disabled){background:#ece5fb;color:#39265f}
+body.light-mode .duration-stepper-buttons button:disabled{color:#b4adbf}
 body.light-mode .quest-modal .modalactions{
   background:linear-gradient(180deg,rgba(255,255,255,.92),#faf8ff);
 }
 @media(max-width:420px){
   .quest-duration-grid{gap:7px}
+  .duration-stepper{grid-template-columns:minmax(0,1fr) 24px;gap:4px}
   .quest-modal .modalactions{
     bottom:-19px;
     margin:14px -19px -19px;

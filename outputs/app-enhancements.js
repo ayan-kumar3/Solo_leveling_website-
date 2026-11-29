@@ -5,9 +5,9 @@
   );
   if (
     enhancementCss &&
-    !enhancementCss.href.includes("v=goal-ai-assessment-2")
+    !enhancementCss.href.includes("v=goal-ai-stepper-1")
   )
-    enhancementCss.href = "app-enhancements.css?v=goal-ai-assessment-2";
+    enhancementCss.href = "app-enhancements.css?v=goal-ai-stepper-1";
   const host = document.querySelector("#pageview"),
     nav = document.querySelector("#nav");
   if (!host || !nav) return;
@@ -1263,6 +1263,42 @@
         total <= MAX_QUEST_MINUTES,
     };
   }
+  function bindDurationSteppers(container) {
+    const buttons = [...container.querySelectorAll("[data-duration-step]")];
+    const refresh = (input) => {
+      const current =
+          input.value === "" ? Number(input.min || 0) : Number(input.value),
+        minimum = input.min === "" ? -Infinity : Number(input.min),
+        maximum = input.max === "" ? Infinity : Number(input.max);
+      buttons
+        .filter((button) => button.dataset.stepTarget === input.id)
+        .forEach((button) => {
+          const next = current + Number(button.dataset.durationStep);
+          button.disabled = !Number.isFinite(current) || next < minimum || next > maximum;
+        });
+    };
+    buttons.forEach((button) => {
+      const input = document.getElementById(button.dataset.stepTarget);
+      if (!input || !container.contains(input)) return;
+      button.onclick = () => {
+        const minimum = input.min === "" ? -Infinity : Number(input.min),
+          maximum = input.max === "" ? Infinity : Number(input.max),
+          current =
+            input.value === "" ? Number(input.min || 0) : Number(input.value),
+          next = Math.max(
+            minimum,
+            Math.min(maximum, current + Number(button.dataset.durationStep)),
+          );
+        input.value = String(next);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      if (input.dataset.durationStepperBound !== "true") {
+        input.addEventListener("input", () => refresh(input));
+        input.dataset.durationStepperBound = "true";
+      }
+      refresh(input);
+    });
+  }
   function setupGoalAssessment(index) {
     const form = $("#goal-form"),
       panel = $("#goal-ai-panel"),
@@ -1455,6 +1491,7 @@
       $(selector).oninput = scheduleAssessment;
       $(selector).onchange = scheduleAssessment;
     });
+    bindDurationSteppers(form);
     retryButton.onclick = () => scheduleAssessment(true);
     form.dataset.goalAssessmentState = "idle";
     updatePreview();
@@ -1698,7 +1735,42 @@
                 <button type="button" class="quest-ai-retry" id="quest-ai-retry" hidden>Retry assessment</button>
               </div>
               <div class="field quest-ai-edit-field" id="quest-ai-edit-field" hidden><label for="quest-ai-category-edit">EFFORT · YOU CAN CORRECT THIS</label><select id="quest-ai-category-edit"><option value="very_easy">Very easy</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="tough">Difficult</option><option value="very_tough">Very difficult</option></select><small id="quest-ai-edit-reason"></small></div>
-              <fieldset class="field quest-duration-field"><legend>ESTIMATED TIME</legend><div class="quest-duration-grid"><label for="quest-days-input">Days<input id="quest-days-input" type="number" min="0" max="30" step="1" value="0" inputmode="numeric"></label><label for="quest-hours-input">Hours<input id="quest-hours-input" type="number" min="0" max="23" step="1" value="0" inputmode="numeric"></label><label for="quest-minutes-input">Minutes<input id="quest-minutes-input" type="number" min="0" max="59" step="1" value="30" inputmode="numeric"></label></div><small id="quest-effort-hint">Set an estimate from 5 minutes up to 30 days. AI uses it to assess effort and XP.</small></fieldset>
+              <fieldset class="field quest-duration-field">
+                <legend>ESTIMATED TIME</legend>
+                <div class="quest-duration-grid">
+                  <div class="duration-control">
+                    <label for="quest-days-input">Days</label>
+                    <div class="duration-stepper">
+                      <input id="quest-days-input" type="number" min="0" max="30" step="1" value="0" inputmode="numeric">
+                      <div class="duration-stepper-buttons">
+                        <button type="button" data-duration-step="+1" data-step-target="quest-days-input" aria-label="Increase quest days"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 7 3-3 3 3"/></svg></button>
+                        <button type="button" data-duration-step="-1" data-step-target="quest-days-input" aria-label="Decrease quest days"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 5 3 3 3-3"/></svg></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="duration-control">
+                    <label for="quest-hours-input">Hours</label>
+                    <div class="duration-stepper">
+                      <input id="quest-hours-input" type="number" min="0" max="23" step="1" value="0" inputmode="numeric">
+                      <div class="duration-stepper-buttons">
+                        <button type="button" data-duration-step="+1" data-step-target="quest-hours-input" aria-label="Increase quest hours"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 7 3-3 3 3"/></svg></button>
+                        <button type="button" data-duration-step="-1" data-step-target="quest-hours-input" aria-label="Decrease quest hours"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 5 3 3 3-3"/></svg></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="duration-control">
+                    <label for="quest-minutes-input">Minutes</label>
+                    <div class="duration-stepper">
+                      <input id="quest-minutes-input" type="number" min="0" max="59" step="1" value="30" inputmode="numeric">
+                      <div class="duration-stepper-buttons">
+                        <button type="button" data-duration-step="+1" data-step-target="quest-minutes-input" aria-label="Increase quest minutes"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 7 3-3 3 3"/></svg></button>
+                        <button type="button" data-duration-step="-1" data-step-target="quest-minutes-input" aria-label="Decrease quest minutes"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 5 3 3 3-3"/></svg></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <small id="quest-effort-hint">Set an estimate from 5 minutes up to 30 days. AI uses it to assess effort and XP.</small>
+              </fieldset>
               <div class="field"><label for="quest-due-input">DUE DATE (OPTIONAL)</label><input id="quest-due-input" type="date"></div>
               <div class="modalactions"><button type="button" class="secondary" id="quest-cancel">Cancel</button><button class="primary">Save quest</button></div>
             </form>
@@ -1953,6 +2025,7 @@
         };
       },
     );
+    bindDurationSteppers(box);
     $("#quest-type-input").onchange = scheduleAssessment;
     $("#quest-ai-category-edit").onchange = updateEstimate;
     retryButton.onclick = () => {
