@@ -5,9 +5,9 @@
   );
   if (
     enhancementCss &&
-    !enhancementCss.href.includes("v=goal-ai-assessment-1")
+    !enhancementCss.href.includes("v=goal-ai-assessment-2")
   )
-    enhancementCss.href = "app-enhancements.css?v=goal-ai-assessment-1";
+    enhancementCss.href = "app-enhancements.css?v=goal-ai-assessment-2";
   const host = document.querySelector("#pageview"),
     nav = document.querySelector("#nav");
   if (!host || !nav) return;
@@ -1325,7 +1325,7 @@
           delete form.dataset.goalAIXP;
           delete form.dataset.goalAIProvider;
         }
-        preview.hidden = Boolean(result);
+        preview.hidden = Boolean(result) || nextState === "error";
       },
       updatePreview = () => {
         const duration = readGoalDuration();
@@ -1378,7 +1378,9 @@
             };
           try {
             if (!authClient || !authUser)
-              throw new Error("Assessment unavailable.");
+                throw new Error(
+                  "Sign in to your ASCEND account to request an AI assessment.",
+                );
             const result = await requestQuestAssessment(payload);
             if (
               form.dataset.goalAssessmentSession !== session ||
@@ -1400,7 +1402,7 @@
                 String(button.dataset.goalAiProvider === selectedProvider),
               ),
             );
-          } catch {
+          } catch (error) {
             if (
               form.dataset.goalAssessmentSession !== session ||
               currentRevision !== revision
@@ -1408,7 +1410,7 @@
               return;
             setPanel(
               "error",
-              "AI is unavailable. You can retry or save using the clearly marked local estimate.",
+              `${error instanceof Error ? error.message : "AI assessment failed."} You can retry or save the local estimate.`,
               null,
               "local",
             );
@@ -1471,8 +1473,32 @@
     const request = authClient.functions
       .invoke("assess-quest", { body: payload })
       .then(({ data, error }) => {
-        if (error || !data || typeof data !== "object")
-          throw new Error("Assessment unavailable.");
+        if (error) {
+          const status = Number(error?.context?.status || error?.status || 0);
+          if (status === 503)
+            throw new Error(
+              "Both AI providers failed. Check GEMINI_API_KEY and GROQ_API_KEY in Supabase Edge Function Secrets and review the function logs.",
+            );
+          if (status === 401)
+            throw new Error(
+              "Your sign-in session is invalid. Sign in again to use AI assessment.",
+            );
+          if (status === 404)
+            throw new Error(
+              "The Supabase assess-quest function is not deployed for this project.",
+            );
+          if (status)
+            throw new Error(
+              `The AI assessment request failed (HTTP ${status}). Check the Supabase function logs.`,
+            );
+          throw new Error(
+            "Could not reach the Supabase AI assessment function. Check your connection and function deployment.",
+          );
+        }
+        if (!data || typeof data !== "object")
+          throw new Error(
+            "The Supabase AI function returned an invalid response. Check its deployment and logs.",
+          );
         const keys = Object.keys(data).sort();
         if (
           keys.length !== 4 ||
@@ -1488,11 +1514,15 @@
           typeof data.recommendedXP !== "number" ||
           !Number.isInteger(data.recommendedXP)
         )
-          throw new Error("Assessment unavailable.");
+          throw new Error(
+            "The Supabase AI function returned an invalid assessment. Check its deployment and logs.",
+          );
         const [minimum, maximum] =
           questRewardBands[payload.questType][data.category];
         if (data.recommendedXP < minimum || data.recommendedXP > maximum)
-          throw new Error("Assessment unavailable.");
+          throw new Error(
+            "The Supabase AI function returned an XP amount outside its allowed range.",
+          );
         return {
           category: data.category,
           reason: data.reason.trim(),
@@ -1861,7 +1891,9 @@
         };
         try {
           if (!authClient || !authUser)
-            throw new Error("Assessment unavailable.");
+            throw new Error(
+              "Sign in to your ASCEND account to request an AI assessment.",
+            );
           const result = await requestQuestAssessment(payload);
           if (
             box.dataset.assessmentSession !== session ||
@@ -1876,7 +1908,7 @@
             result,
           );
           updateEstimate();
-        } catch {
+        } catch (error) {
           if (
             box.dataset.assessmentSession !== session ||
             revision !== assessmentRevision
@@ -1884,7 +1916,7 @@
             return;
           setPanel(
             "error",
-            "AI is unavailable. Retry or switch providers; you can still save using the clearly marked local estimate.",
+            `${error instanceof Error ? error.message : "AI assessment failed."} Retry or switch providers; you can still save using the clearly marked local estimate.`,
           );
           updateEstimate();
         }
