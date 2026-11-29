@@ -2043,7 +2043,6 @@
     const shouldPlay = !(
       appRoot.hidden ||
       !authUser ||
-      document.hidden ||
       reducedMotionQuery.matches
     );
     if (!shouldPlay) {
@@ -2322,7 +2321,7 @@
   }
   function syncLandingVideoPlayback() {
     if (!landingBackgroundVideo) return;
-    if (landingScreen.hidden || document.hidden || reducedMotionQuery.matches) {
+    if (landingScreen.hidden || reducedMotionQuery.matches) {
       landingBackgroundVideo.pause();
       return;
     }
