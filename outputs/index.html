@@ -1,0 +1,1787 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#080a15" />
+    <title>ASCEND — Your System</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+      :root {
+        --bg: #080a15;
+        --panel: #101323;
+        --panel2: #14182b;
+        --line: #242842;
+        --text: #f0f2ff;
+        --muted: #8b91ad;
+        --purple: #9d70ff;
+        --blue: #65c9ff;
+        --pink: #fc68bc;
+        --gold: #ffca72;
+        --green: #72e4bb;
+        --font: "DM Sans", sans-serif;
+        --display: "Space Grotesk", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 65% 0%, #191333 0, transparent 34%),
+          var(--bg);
+        color: var(--text);
+        font: 14px var(--font);
+        min-height: 100vh;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        color: inherit;
+        cursor: pointer;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 236px minmax(0, 1fr);
+        max-width: 1600px;
+        margin: auto;
+        min-height: 100vh;
+      }
+      .side {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        border-right: 1px solid #1c2036;
+        padding: 25px 17px;
+        display: flex;
+        flex-direction: column;
+        background: #090b16c9;
+        backdrop-filter: blur(18px);
+        z-index: 3;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 10px 32px;
+        font: 700 20px var(--display);
+        letter-spacing: 2px;
+      }
+      .mark {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #9871ff88;
+        border-radius: 11px;
+        color: #c2a8ff;
+        background: linear-gradient(140deg, #965aff39, #6fc7ff13);
+        box-shadow: 0 0 23px #8c5bff30;
+      }
+      .mark svg {
+        width: 19px;
+      }
+      .eyebrow {
+        color: #747b99;
+        font-size: 10px;
+        letter-spacing: 1.7px;
+        font-weight: 700;
+        padding: 0 12px;
+        margin: 10px 0;
+      }
+      .nav {
+        display: grid;
+        gap: 5px;
+      }
+      .nav button {
+        background: none;
+        border: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 12px;
+        border-radius: 10px;
+        color: #9ca2bd;
+        text-align: left;
+        font-size: 13px;
+        transition: 0.2s;
+      }
+      .nav button:hover {
+        color: white;
+        background: #ffffff09;
+      }
+      .nav button.active {
+        background: linear-gradient(100deg, #8d60f927, #7063e912);
+        color: #d9c8ff;
+        box-shadow: inset 2px 0 #ae82ff;
+      }
+      .nav svg {
+        width: 17px;
+        height: 17px;
+        opacity: 0.9;
+      }
+      .nav .count {
+        margin-left: auto;
+        font-size: 10px;
+        color: #9a84d6;
+        background: #8c66ea20;
+        border-radius: 20px;
+        padding: 3px 7px;
+      }
+      .side-spacer {
+        flex: 1;
+      }
+      .profile {
+        border-top: 1px solid #20243a;
+        padding: 18px 6px 0;
+        display: flex;
+        gap: 11px;
+        align-items: center;
+      }
+      .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(140deg, #43386f, #1b4d70);
+        border: 1px solid #a68bff66;
+        color: #e6dcff;
+        font: 600 12px var(--display);
+      }
+      .profile strong {
+        font-size: 12px;
+      }
+      .profile small {
+        display: block;
+        color: var(--muted);
+        font-size: 10px;
+        margin-top: 3px;
+      }
+      .main {
+        padding: 28px clamp(20px, 4vw, 58px) 60px;
+        min-width: 0;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 25px;
+      }
+      .crumb {
+        font-size: 11px;
+        color: #8187a3;
+      }
+      .topright {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .iconbtn {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        background: #111426;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        color: #b4bbd3;
+        position: relative;
+      }
+      .iconbtn svg {
+        width: 17px;
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #fa73c1;
+        position: absolute;
+        right: 7px;
+        top: 7px;
+        box-shadow: 0 0 8px #fa73c1;
+      }
+      .date {
+        font-size: 11px;
+        color: #9ba1bb;
+        padding-right: 6px;
+      }
+      .greeting {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        margin-bottom: 20px;
+      }
+      .greeting h1 {
+        font: 600 clamp(23px, 3vw, 32px) var(--display);
+        letter-spacing: -1px;
+        margin: 0 0 6px;
+      }
+      .greeting p {
+        color: #9ca3bd;
+        margin: 0;
+        font-size: 12px;
+      }
+      .greeting p b {
+        color: #d6c2ff;
+        font-weight: 500;
+      }
+      .primary {
+        border: 1px solid #ad8bff65;
+        border-radius: 9px;
+        padding: 10px 14px;
+        background: linear-gradient(110deg, #7c4de9, #6e63e7);
+        box-shadow: 0 5px 18px #8156e92d;
+        font-weight: 600;
+        font-size: 11px;
+        transition: 0.2s;
+      }
+      .primary:hover {
+        filter: brightness(1.14);
+        transform: translateY(-1px);
+      }
+      .hero {
+        height: 258px;
+        border: 1px solid #47367b77;
+        border-radius: 16px;
+        overflow: hidden;
+        position: relative;
+        background: linear-gradient(
+          100deg,
+          #17142b 0%,
+          #18152c 46%,
+          #17243b 100%
+        );
+        margin-bottom: 18px;
+        box-shadow: 0 16px 50px #0004;
+      }
+      .hero:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse at 77% 40%, #a145e729 0, transparent 28%),
+          radial-gradient(ellipse at 82% 81%, #2689df26 0, transparent 35%),
+          linear-gradient(90deg, #141326 0%, #141326e8 39%, transparent 77%);
+        z-index: 1;
+      }
+      .hero-art {
+        position: absolute;
+        inset: 0 0 0 41%;
+        opacity: 0.95;
+      }
+      .hero-art svg {
+        height: 100%;
+        width: 100%;
+      }
+      .hero-content {
+        position: relative;
+        z-index: 2;
+        padding: 23px 28px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        max-width: 660px;
+      }
+      .rank {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #d8c7ff;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        font-size: 9px;
+        font-weight: 700;
+      }
+      .rank i {
+        width: 6px;
+        height: 6px;
+        background: #bc83ff;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #bd83ff;
+      }
+      .hero h2 {
+        font: 700 30px var(--display);
+        letter-spacing: -1px;
+        margin: 7px 0 4px;
+      }
+      .hero h2 span {
+        color: #c5a7ff;
+      }
+      .hero .sub {
+        font-size: 11px;
+        color: #a2a3c0;
+        margin: 0;
+      }
+      .levelrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .levelbadge {
+        height: 34px;
+        width: 34px;
+        border: 1px solid #9d7aff77;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        color: #d9c6ff;
+        background: #8b5cf622;
+        font: 700 13px var(--display);
+      }
+      .xpwrap {
+        width: min(330px, 65%);
+      }
+      .xpmeta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9px;
+        color: #bbb8d5;
+        margin-bottom: 6px;
+      }
+      .xpmeta b {
+        color: #e4d6ff;
+      }
+      .bar {
+        height: 6px;
+        background: #373047;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #8457f7, #c185ff 55%, #67d2fa);
+        box-shadow: 0 0 12px #ae76ff;
+        transition: width 0.55s;
+      }
+      .herobottom {
+        display: flex;
+        align-items: center;
+        gap: 21px;
+        color: #a4a6c0;
+        font-size: 10px;
+      }
+      .herobottom strong {
+        color: #eceaff;
+        font-size: 12px;
+        margin-right: 4px;
+      }
+      .hero-chip {
+        margin-left: auto;
+        border: 1px solid #8670ae4c;
+        border-radius: 7px;
+        padding: 7px 9px;
+        color: #d5c6f3;
+        background: #160f2a82;
+        font-size: 9px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 19px;
+      }
+      .stat {
+        border: 1px solid var(--line);
+        background: linear-gradient(145deg, #131628, #101321);
+        border-radius: 12px;
+        padding: 15px 16px;
+        min-height: 90px;
+        position: relative;
+        overflow: hidden;
+      }
+      .stat:after {
+        content: "";
+        position: absolute;
+        width: 75px;
+        height: 75px;
+        right: -25px;
+        top: -27px;
+        border-radius: 50%;
+        background: var(--glow, #9d70ff);
+        filter: blur(36px);
+        opacity: 0.2;
+      }
+      .stathead {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #9da3bd;
+        font-size: 10px;
+      }
+      .stathead svg {
+        width: 16px;
+        color: var(--tone, #ad8eff);
+      }
+      .statnum {
+        font: 600 23px var(--display);
+        margin-top: 10px;
+        letter-spacing: -0.7px;
+      }
+      .statnum small {
+        font: 500 10px var(--font);
+        color: #7f87a4;
+        margin-left: 3px;
+      }
+      .statchange {
+        font-size: 9px;
+        color: #72d9b2;
+        margin-left: 7px;
+        font-family: var(--font);
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(290px, 0.9fr);
+        gap: 15px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        background: linear-gradient(145deg, #121526, #101321);
+        border-radius: 13px;
+        padding: 17px;
+        margin-bottom: 15px;
+      }
+      .cardhead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .cardhead h3 {
+        font: 600 14px var(--display);
+        margin: 0;
+        letter-spacing: -0.15px;
+      }
+      .cardhead p {
+        font-size: 10px;
+        color: #858ca9;
+        margin: 4px 0 0;
+      }
+      .linkbtn {
+        border: 0;
+        background: none;
+        color: #b89bff;
+        font-size: 10px;
+        padding: 5px;
+      }
+      .quest {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 11px 9px;
+        border-top: 1px solid #24283d;
+        transition: 0.2s;
+      }
+      .quest:first-of-type {
+        border-top: 0;
+      }
+      .check {
+        width: 19px;
+        height: 19px;
+        border: 1px solid #5a5478;
+        background: #181a2a;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        transition: 0.2s;
+      }
+      .check:hover {
+        border-color: #af8cff;
+        box-shadow: 0 0 12px #9760ff44;
+      }
+      .check svg {
+        width: 12px;
+        opacity: 0;
+      }
+      .quest.done .check {
+        background: #8e64f3;
+        border-color: #aa88ff;
+      }
+      .quest.done .check svg {
+        opacity: 1;
+      }
+      .qtext {
+        min-width: 0;
+        flex: 1;
+      }
+      .qtext strong {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .qtext small {
+        display: block;
+        color: #858ba7;
+        font-size: 9px;
+        margin-top: 4px;
+      }
+      .quest.done .qtext strong {
+        text-decoration: line-through;
+        color: #81869d;
+      }
+      .reward {
+        font: 600 10px var(--display);
+        color: #cfb7ff;
+        background: #9d70ff17;
+        border: 1px solid #9d70ff25;
+        padding: 5px 7px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      .goal {
+        padding: 10px 0 12px;
+        border-top: 1px solid #24283d;
+      }
+      .goal:first-of-type {
+        border: 0;
+      }
+      .goalrow {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 9px;
+      }
+      .goalicon {
+        height: 31px;
+        width: 31px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        background: #8e65ff1d;
+        color: #bc9aff;
+      }
+      .goalicon svg {
+        width: 16px;
+      }
+      .goalname {
+        flex: 1;
+      }
+      .goalname strong {
+        font-size: 10px;
+        display: block;
+      }
+      .goalname small {
+        display: block;
+        color: #878da8;
+        font-size: 9px;
+        margin-top: 3px;
+      }
+      .goalpercent {
+        font: 600 11px var(--display);
+        color: #c5aaff;
+      }
+      .goal .bar {
+        height: 4px;
+      }
+      .bottomgrid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 15px;
+      }
+      .chartbox {
+        height: 144px;
+        position: relative;
+      }
+      .chartbox svg {
+        width: 100%;
+        height: 115px;
+        overflow: visible;
+      }
+      .chartlabels {
+        display: flex;
+        justify-content: space-between;
+        color: #737a97;
+        font-size: 9px;
+        padding: 1px 6px;
+      }
+      .charttip {
+        position: absolute;
+        top: 3px;
+        right: 7px;
+        color: #c9b3ff;
+        font: 600 19px var(--display);
+      }
+      .charttip small {
+        font: 400 9px var(--font);
+        display: block;
+        color: #7e84a0;
+        text-align: right;
+        margin-top: 3px;
+      }
+      .achievement {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 9px 0;
+      }
+      .achicon {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        background: #ffca7218;
+        border: 1px solid #ffca722b;
+        color: #ffd27d;
+      }
+      .achicon svg {
+        width: 16px;
+      }
+      .achievement strong {
+        font-size: 10px;
+        display: block;
+      }
+      .achievement small {
+        font-size: 9px;
+        color: #858ca7;
+        display: block;
+        margin-top: 3px;
+      }
+      .tag {
+        font-size: 8px;
+        color: #d7beff;
+        background: #8f64ff1c;
+        padding: 4px 6px;
+        border-radius: 5px;
+        margin-left: auto;
+      }
+      .feeditem {
+        display: flex;
+        align-items: start;
+        gap: 9px;
+        padding: 8px 0;
+        border-top: 1px solid #24283d;
+      }
+      .feeditem:first-of-type {
+        border-top: 0;
+      }
+      .feeddot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ae7eff;
+        box-shadow: 0 0 9px #ae7eff;
+        margin: 4px 3px;
+      }
+      .feeditem p {
+        font-size: 10px;
+        color: #c6c9da;
+        margin: 0;
+        line-height: 1.55;
+      }
+      .feeditem small {
+        display: block;
+        color: #737b98;
+        font-size: 9px;
+        margin-top: 3px;
+      }
+      .toast {
+        position: fixed;
+        bottom: 22px;
+        right: 24px;
+        background: #1b1830;
+        border: 1px solid #7552b6;
+        color: #e9deff;
+        padding: 12px 17px;
+        border-radius: 10px;
+        box-shadow: 0 12px 40px #0008;
+        opacity: 0;
+        transform: translateY(12px);
+        transition: 0.25s;
+        pointer-events: none;
+        z-index: 9;
+        font-size: 12px;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .modalback {
+        position: fixed;
+        inset: 0;
+        background: #050610bd;
+        backdrop-filter: blur(8px);
+        z-index: 8;
+        display: none;
+        place-items: center;
+        padding: 20px;
+      }
+      .modalback.open {
+        display: grid;
+      }
+      .modal {
+        width: min(430px, 100%);
+        border: 1px solid #4a3a70;
+        background: #111324;
+        border-radius: 16px;
+        padding: 23px;
+        box-shadow: 0 30px 100px #000a;
+      }
+      .modal h2 {
+        font: 600 20px var(--display);
+        margin: 0 0 18px;
+      }
+      .field {
+        display: grid;
+        gap: 7px;
+        margin: 13px 0;
+      }
+      .field label {
+        color: #a7abc1;
+        font-size: 10px;
+      }
+      .field input,
+      .field select {
+        background: #0b0e1b;
+        border: 1px solid #2b2e48;
+        color: #f3f0ff;
+        border-radius: 8px;
+        padding: 11px;
+        outline: none;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: #a47dff;
+      }
+      .modalactions {
+        display: flex;
+        justify-content: end;
+        gap: 9px;
+        margin-top: 19px;
+      }
+      .secondary {
+        border: 1px solid #30334b;
+        background: #151829;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 11px;
+        color: #afb3c8;
+      }
+      .mobilemenu {
+        display: none;
+      }
+      .nav button svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      @media (max-width: 1000px) {
+        .app {
+          grid-template-columns: 198px minmax(0, 1fr);
+        }
+        .side {
+          padding: 20px 12px;
+        }
+        .main {
+          padding: 23px 22px 45px;
+        }
+        .columns {
+          grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
+        }
+        .stats {
+          gap: 9px;
+        }
+        .stat {
+          padding: 13px;
+        }
+      }
+      @media (max-width: 760px) {
+        .app {
+          display: block;
+        }
+        .side {
+          position: fixed;
+          inset: 0 auto 0 0;
+          width: 250px;
+          transform: translateX(-102%);
+          transition: 0.25s;
+          box-shadow: 20px 0 60px #0008;
+        }
+        .side.open {
+          transform: translateX(0);
+        }
+        .mobilemenu {
+          display: grid;
+        }
+        .main {
+          padding: 17px 15px 78px;
+        }
+        .top {
+          margin-bottom: 20px;
+        }
+        .date {
+          display: none;
+        }
+        .greeting {
+          align-items: start;
+        }
+        .greeting h1 {
+          font-size: 25px;
+        }
+        .greeting .primary {
+          padding: 9px 10px;
+        }
+        .hero {
+          height: 250px;
+        }
+        .hero-art {
+          left: 25%;
+          opacity: 0.63;
+        }
+        .hero-content {
+          padding: 20px;
+        }
+        .hero h2 {
+          font-size: 25px;
+        }
+        .stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .stat {
+          min-height: 84px;
+        }
+        .columns {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        .bottomgrid {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        .hero-chip {
+          display: none;
+        }
+        .herobottom {
+          gap: 13px;
+        }
+        .hero .sub {
+          max-width: 260px;
+          line-height: 1.5;
+        }
+      }
+      @media (max-width: 410px) {
+        .main {
+          padding-inline: 11px;
+        }
+        .hero-content {
+          padding: 16px;
+        }
+        .hero {
+          height: 238px;
+        }
+        .hero h2 {
+          font-size: 23px;
+        }
+        .herobottom {
+          gap: 9px;
+          font-size: 9px;
+        }
+        .statnum {
+          font-size: 21px;
+        }
+        .card {
+          padding: 14px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:before,
+        *:after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+      .pageview {
+        animation: pagein 0.24s ease both;
+      }
+      .pageview .card {
+        margin-bottom: 14px;
+      }
+      .pageview h1 {
+        font: 600 28px var(--display);
+        margin: 0 0 6px;
+      }
+      .pageview .intro {
+        color: #999fba;
+        margin: 0 0 22px;
+        font-size: 12px;
+      }
+      .pageview .tools {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 0 0 15px;
+      }
+      .pageview input,
+      .pageview select {
+        background: #0b0e1b;
+        border: 1px solid #2b2e48;
+        color: #eeeaff;
+        border-radius: 8px;
+        padding: 9px 11px;
+        outline: 0;
+      }
+      .pageview input:focus,
+      .pageview select:focus {
+        border-color: #a47dff;
+      }
+      .pageview .rowline {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 0;
+        border-top: 1px solid #24283d;
+      }
+      .pageview .rowline:first-child {
+        border-top: 0;
+      }
+      .pageview .rowline .fill {
+        flex: 1;
+      }
+      .pageview .delete {
+        background: none;
+        border: 1px solid #37334d;
+        color: #b6a4dd;
+        border-radius: 7px;
+        padding: 6px 9px;
+        font-size: 10px;
+      }
+      .pageview .delete:hover {
+        border-color: #e77ca8;
+        color: #ff9acb;
+      }
+      .pageview .settingrow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 0;
+        border-top: 1px solid #24283d;
+      }
+      .pageview .settingrow:first-of-type {
+        border-top: 0;
+      }
+      .pageview .switch {
+        width: 37px;
+        height: 21px;
+        border: 0;
+        border-radius: 30px;
+        background: #34364c;
+        padding: 3px;
+      }
+      .pageview .switch:after {
+        content: "";
+        display: block;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #adb2c8;
+        transition: 0.2s;
+      }
+      .pageview .switch.on {
+        background: #855ce7;
+      }
+      .pageview .switch.on:after {
+        transform: translateX(16px);
+        background: white;
+      }
+      @keyframes pagein {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" data-page="Dashboard">
+      <div class="app-background-poster" aria-hidden="true"></div>
+      <video
+        class="app-background-video"
+        id="app-background-video"
+        muted
+        loop
+        playsinline
+        preload="none"
+        poster="assets/dashboard-shadow-hunter-4k.webp?v=art-refine-1"
+        tabindex="-1"
+        aria-hidden="true"
+      >
+        <source src="assets/dashboard-background-loop-1080p.mp4?v=seamless-1" type="video/mp4" />
+      </video>
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <span class="mark"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            >
+              <path d="M12 2 4.5 6.4v11.2L12 22l7.5-4.4V6.4L12 2Z" />
+              <path d="m8 14 4-8 4 8-4-2-4 2Z" /></svg></span
+          >ASCEND
+        </div>
+        <div class="eyebrow">YOUR SPACE</div>
+        <nav class="nav" id="nav">
+          <button class="active" data-page="Dashboard">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="3" width="8" height="8" rx="2" />
+              <rect x="14" y="3" width="7" height="5" rx="2" />
+              <rect x="14" y="11" width="7" height="10" rx="2" />
+              <rect x="3" y="14" width="8" height="7" rx="2" /></svg
+            >Dashboard</button
+          ><button data-page="My Goals">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="5" />
+              <circle cx="12" cy="12" r="1" /></svg
+            >My Goals</button
+          ><button data-page="Quest Board">
+            <svg viewBox="0 0 24 24">
+              <path d="M9 11 12 14 22 4" />
+              <path
+                d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
+              /></svg
+            >Quest Board <span class="count" id="quest-count">3</span></button
+          ><button data-page="Progress">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 3v18h18" />
+              <path d="m19 9-5 5-4-4-5 5" /></svg
+            >Progress</button
+          ><button data-page="Achievements">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="8" r="6" />
+              <path d="M8.2 13 7 22l5-3 5 3-1.2-9" /></svg
+            >Achievements
+          </button>
+          <div class="eyebrow" style="margin-top: 29px">PREFERENCES</div>
+          <button data-page="Settings">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="m19.4 15 .1.1 1.4 1.1-1.4 2.5-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.9l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.5 1.4-1.1A8 8 0 0 1 7 13l-1.8-.3V9.8L7 9.5a8 8 0 0 1 .7-1.7L6.3 6.4 7.7 4l1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.9l.3 1.8a8 8 0 0 1 1.7 1L18 4l1.4 2.5L18 7.6a8 8 0 0 1 .7 1.7l1.8.3v2.9l-1.8.3a8 8 0 0 1-.3 2.2Z"
+              /></svg
+            >Settings
+          </button>
+        </nav>
+        <div class="side-spacer"></div>
+        <div class="profile">
+          <div class="avatar">AS</div>
+          <div>
+            <strong>Hunter</strong><small>Shadow Hunter · Lv. 1</small>
+          </div>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="top">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <button class="iconbtn mobilemenu" id="menu" aria-label="Open menu">
+              <svg
+                viewBox="0 0 24 24"
+                width="17"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg></button
+            ><span class="crumb"
+              >WORKSPACE&nbsp; / &nbsp;<b style="color: #d4c6f7"
+                >DASHBOARD</b
+              ></span
+            >
+          </div>
+          <div class="topright">
+            <span class="date" id="today"></span
+            ><button class="iconbtn" id="notify" aria-label="Notifications">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <path
+                  d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"
+                /></svg
+              ><i class="dot"></i>
+            </button>
+            <div class="avatar" style="width: 33px; height: 33px">AS</div>
+          </div>
+        </header>
+        <section class="greeting">
+          <div>
+            <h1>Welcome back, Hunter <span style="color: #c6a7ff">✦</span></h1>
+            <p>
+              Your next evolution is closer than you think.
+              <b>Start with one small step.</b>
+            </p>
+          </div>
+          <button class="primary" id="add-goal">＋ &nbsp;New goal</button>
+        </section>
+        <section class="hero">
+          <div class="hero-art">
+            <svg
+              viewBox="0 0 760 300"
+              preserveAspectRatio="xMidYMid slice"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <linearGradient id="cloak" x1="0" y1="0" x2="1" y2="1">
+                  <stop stop-color="#111322" />
+                  <stop offset=".45" stop-color="#262342" />
+                  <stop offset="1" stop-color="#090d18" />
+                </linearGradient>
+                <linearGradient id="energy">
+                  <stop stop-color="#6bd8ff" />
+                  <stop offset=".48" stop-color="#a864ff" />
+                  <stop offset="1" stop-color="#ff62bc" />
+                </linearGradient>
+                <radialGradient id="orb">
+                  <stop stop-color="#c293ff" stop-opacity=".6" />
+                  <stop offset="1" stop-color="#8c4aff" stop-opacity="0" />
+                </radialGradient>
+                <filter id="blur"><feGaussianBlur stdDeviation="20" /></filter>
+              </defs>
+              <ellipse
+                cx="480"
+                cy="170"
+                rx="195"
+                ry="135"
+                fill="url(#orb)"
+                filter="url(#blur)"
+              />
+              <path
+                d="M530 70c40-76 100-76 124-30-45-14-66 18-71 45 63-51 111-27 118 5-51-17-83 23-103 57 51-23 95-4 111 34-61-22-103 24-126 56-20 29-48 44-103 62 34-59 15-98 10-131-4-29 8-63 40-98Z"
+                fill="#080b18"
+                opacity=".92"
+              />
+              <path
+                d="M538 91c-51 18-93 64-101 125 30-35 58-47 83-43-40 24-65 60-65 107 24-38 55-54 80-55-26 25-35 53-28 78 20-33 49-43 73-45 23-2 47-15 70-42-48 9-80-16-91-50-11-35 3-57 26-79-31 10-52 10-67 4 29-18 41-38 47-63-11 19-16 41-27 63Z"
+                fill="url(#cloak)"
+                stroke="#704db5"
+                stroke-opacity=".55"
+              />
+              <path
+                d="M462 185c20-41 38-73 73-94l14 8c-23 21-29 46-26 66-14 18-23 40-28 69l-61 53c9-39 14-72 28-102Z"
+                fill="#101323"
+              />
+              <path
+                d="M525 91c12-18 33-31 56-33l-10 29-27 21-19-17Z"
+                fill="#14182a"
+                stroke="#9c6eff"
+                stroke-opacity=".7"
+              />
+              <path
+                d="M536 91h14"
+                stroke="#79ddff"
+                stroke-width="3"
+                filter="url(#blur)"
+              />
+              <path d="M537 91h14" stroke="#9deaff" stroke-width="1.8" />
+              <path
+                d="M439 143c-35 27-54 51-74 81m-17 25c18-14 34-19 51-18m196-119c36-31 73-38 107-21m-111 82c37-11 72-3 101 18"
+                fill="none"
+                stroke="url(#energy)"
+                stroke-width="1.2"
+                opacity=".65"
+              />
+              <path
+                d="M418 98c-32 9-55 32-68 66m294 68c21-28 44-45 73-49"
+                fill="none"
+                stroke="#6bcaff"
+                stroke-width="2"
+                opacity=".68"
+              />
+              <circle cx="431" cy="143" r="3" fill="#a3eaff" />
+              <circle cx="650" cy="193" r="2" fill="#e3a3ff" />
+              <circle cx="374" cy="251" r="2" fill="#7de1ff" />
+              <g fill="#d5c5ff">
+                <circle cx="614" cy="45" r="1" />
+                <circle cx="694" cy="115" r="1.4" />
+                <circle cx="571" cy="242" r="1" />
+                <circle cx="407" cy="75" r="1" />
+                <circle cx="727" cy="230" r="1" />
+              </g>
+            </svg>
+          </div>
+          <div class="hero-content">
+            <div>
+              <span class="rank"><i></i> CURRENT RANK · E CLASS</span>
+              <h2>The climb continues,<br /><span>Hunter.</span></h2>
+              <p class="sub">
+                Every quest completed brings you closer to your next awakening.
+              </p>
+              <div class="levelrow">
+                <div class="levelbadge" id="level-badge">1</div>
+                <div class="xpwrap">
+                  <div class="xpmeta">
+                    <span>LEVEL <b id="level-label">1</b> · SHADOW HUNTER</span
+                    ><b id="xp-label">0 / 500 XP</b>
+                  </div>
+                  <div class="bar"><i id="xpbar" style="width: 0%"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="herobottom">
+              <span><strong id="streak">0</strong> day streak 🔥</span
+              ><span><strong id="done-count">0</strong> tasks completed</span
+              ><span class="hero-chip">✧ &nbsp;BUILD YOUR STREAK</span>
+            </div>
+          </div>
+        </section>
+        <section class="stats">
+          <div class="stat" style="--tone: #b38bff; --glow: #9d70ff">
+            <div class="stathead">
+              TOTAL EXPERIENCE
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <path
+                  d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"
+                />
+              </svg>
+            </div>
+            <div class="statnum">
+              <span id="total-xp">0</span><small>XP</small>
+            </div>
+          </div>
+          <div class="stat" style="--tone: #ff9acb; --glow: #ee59a8">
+            <div class="stathead">
+              CURRENT STREAK
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <path
+                  d="M12 22c4.4 0 8-3.3 8-7.5 0-2.8-1.5-5.1-4.4-7.1.3 2-1 3.4-2.3 3.9C14 6.9 11.5 3.5 7 2.5c.6 4.4-3 7.1-3 12C4 18.7 7.4 22 12 22Z"
+                />
+              </svg>
+            </div>
+            <div class="statnum">
+              <span id="streak-stat">0</span><small>days</small>
+            </div>
+          </div>
+          <div class="stat" style="--tone: #73d6ff; --glow: #42a4ff">
+            <div class="stathead">
+              QUESTS COMPLETED
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <path d="m5 12 4 4L19 6" />
+                <circle cx="12" cy="12" r="10" />
+              </svg>
+            </div>
+            <div class="statnum">
+              <span id="total-quests">0</span><small>tasks</small>
+            </div>
+          </div>
+          <div class="stat" style="--tone: #ffd17b; --glow: #ffba54">
+            <div class="stathead">
+              ACTIVE GOALS
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="5" />
+                <circle cx="12" cy="12" r="1" />
+              </svg>
+            </div>
+            <div class="statnum">
+              <span id="goal-count">0</span><small>in progress</small>
+            </div>
+          </div>
+        </section>
+        <section class="columns">
+          <div>
+            <div class="card">
+              <div class="cardhead">
+                <div>
+                  <h3>⚡ &nbsp;Daily Quests</h3>
+                  <p>Your daily missions. Small steps, legendary growth.</p>
+                </div>
+                <button class="linkbtn" id="quest-filter">TODAY⌄</button>
+              </div>
+              <div id="quests"></div>
+            </div>
+            <div class="bottomgrid">
+              <div class="card">
+                <div class="cardhead">
+                  <div>
+                    <h3>✧ &nbsp;XP Activity</h3>
+                    <p>Your energy through the week</p>
+                  </div>
+                  <button class="linkbtn">THIS WEEK⌄</button>
+                </div>
+                <div class="chartbox">
+                  <div class="empty">Your XP activity will appear here as you complete tasks.</div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="cardhead">
+                  <div>
+                    <h3>🏆 &nbsp;Recent Achievements</h3>
+                    <p>Your power is taking shape</p>
+                  </div>
+                  <button class="linkbtn">VIEW ALL</button>
+                </div>
+                <div id="dashboard-achievements"></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="cardhead">
+                <div>
+                  <h3>🎯 &nbsp;Active Goals</h3>
+                  <p>Keep your bigger picture in sight</p>
+                </div>
+                <button class="linkbtn" id="goals-link">ALL GOALS →</button>
+              </div>
+              <div id="goals"></div>
+            </div>
+            <div class="card">
+              <div class="cardhead">
+                <div>
+                  <h3>◈ &nbsp;System Log</h3>
+                  <p>Recent activity from your journey</p>
+                </div>
+                <button class="linkbtn">•••</button>
+              </div>
+              <div id="feed">
+                <div class="empty">Your activity will appear here as you complete tasks and check in.</div>
+              </div>
+            </div>
+            <div
+              class="card"
+              style="
+                background: linear-gradient(135deg, #1b1630, #121627);
+                border-color: #514078;
+              "
+            >
+              <div class="cardhead" style="margin: 0">
+                <div>
+                  <span class="rank" style="font-size: 8px"
+                    >✦ &nbsp;SYSTEM MESSAGE</span
+                  >
+                  <h3 style="margin-top: 8px">Your potential is limitless.</h3>
+                  <p>One quest at a time. One level at a time.</p>
+                </div>
+                <span style="font-size: 25px; color: #a77dff">✧</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="modalback" id="modal">
+      <div class="modal">
+        <h2>Create a new goal</h2>
+        <form id="goal-form">
+          <div class="field">
+            <label for="goal-title">GOAL NAME</label
+            ><input
+              id="goal-title"
+              required
+              maxlength="48"
+              placeholder="e.g. Master conversational Japanese"
+            />
+          </div>
+          <div class="field">
+            <label for="goal-category">CATEGORY</label
+            ><select id="goal-category">
+              <option>Personal Growth</option>
+              <option>Fitness</option>
+              <option>Learning</option>
+              <option>Career</option>
+              <option>Wellbeing</option>
+              <option>Creative</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="goal-type">TRACK THIS GOAL AS</label>
+            <select id="goal-type">
+              <option value="daily">Daily goal</option>
+              <option value="side">Side quest</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="goal-target">TARGET DATE</label
+            ><input id="goal-target" type="date" />
+          </div>
+          <div class="modalactions">
+            <button type="button" class="secondary" id="cancel">Cancel</button
+            ><button class="primary">Create goal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <script>
+      const XP_PER_LEVEL = 500;
+      const initial = {
+        xp: 0,
+        level: 1,
+        xpBalance: 0,
+        streak: 0,
+        bestStreak: 0,
+        streakBonusPct: 0,
+        questsDone: 0,
+        goals: [],
+        quests: [],
+        xpHistory: {},
+        activeDays: {},
+        activity: [],
+        journal: [],
+      };
+      let state = { ...initial };
+      const $ = (s) => document.querySelector(s);
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      function save() {
+        render();
+      }
+      function toast(s) {
+        let t = $("#toast");
+        t.textContent = s;
+        t.classList.add("show");
+        clearTimeout(window.toastTimer);
+        window.toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+      }
+      function render() {
+        const xp = Math.max(0, Number(state.xp) || 0);
+        state.level = Math.floor(xp / XP_PER_LEVEL) + 1;
+        state.questsDone = state.quests.filter((q) => q.done).length;
+        $("#quest-count").textContent = state.quests.filter((q) => !q.done).length;
+        $("#quests").innerHTML = state.quests
+          .map(
+            (q, i) =>
+              `<div class="quest ${q.done ? "done" : ""}"><button class="check" aria-label="${q.done ? "Undo" : "Complete"} ${esc(q.name)}" data-q="${i}"><svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="2"><path d="m3 8 3 3 7-7"/></svg></button><div class="qtext"><strong>${esc(q.name)}</strong><small>${esc(q.meta)}</small></div><span class="reward">✦ ${q.xp} XP</span></div>`,
+          )
+          .join("");
+        const renderGoals = (type, title) => {
+          const goals = state.goals.filter((g) => (g.type || "daily") === type);
+          if (!goals.length) return "";
+          return `<div class="dashboard-goal-group"><div class="dashboard-goal-label">${title}</div>${goals
+            .map(
+              (g) =>
+                `<div class="goal"><div class="goalrow"><div class="goalicon" style="color:${g.color || "#bd9aff"}">${esc(g.icon || "✦")}</div><div class="goalname"><strong>${esc(g.name)}</strong><small>${esc(g.cat)} · ${type === "daily" ? "Daily goal" : "Side quest"}</small></div><span class="goalpercent">${g.pct || 0}%</span></div><div class="bar"><i style="width:${Math.min(g.pct || 0, 100)}%;background:linear-gradient(90deg,${g.color || "#bd9aff"},#a477ff)"></i></div></div>`,
+            )
+            .join("")}</div>`;
+        };
+        $("#goals").innerHTML = state.goals.length
+          ? renderGoals("daily", "DAILY GOALS") +
+            renderGoals("side", "SIDE QUESTS")
+          : '<div class="empty">Create your first goal to start building momentum.</div>';
+        const progress = xp % XP_PER_LEVEL;
+        $("#xp-label").textContent = `${progress.toLocaleString()} / ${XP_PER_LEVEL.toLocaleString()} XP`;
+        $("#xpbar").style.width = `${(progress / XP_PER_LEVEL) * 100}%`;
+        $("#level-label").textContent = state.level;
+        $("#level-badge").textContent = state.level;
+        $("#total-xp").textContent = state.xp.toLocaleString();
+        $("#streak").textContent = state.streak;
+        $("#streak-stat").textContent = state.streak;
+        $("#done-count").textContent = state.questsDone;
+        $("#total-quests").textContent = state.questsDone;
+        $("#goal-count").textContent = state.goals.length;
+        document
+          .querySelectorAll("[data-q]")
+          .forEach((b) => (b.onclick = () => toggle(+b.dataset.q)));
+      }
+      function toggle(i) {
+        let q = state.quests[i];
+        q.done = !q.done;
+        if (q.done) {
+          if (!q.rewarded) {
+            state.xp += q.xp;
+            q.rewarded = true;
+          }
+          state.questsDone = state.quests.filter((x) => x.done).length;
+          let newLevel = Math.floor(state.xp / XP_PER_LEVEL) + 1;
+          if (newLevel > state.level) {
+            state.level = newLevel;
+            toast("✧ Level up! You reached level " + newLevel + "!");
+          } else toast(`Quest cleared · +${q.xp} XP earned`);
+        } else {
+          state.questsDone = state.quests.filter((x) => x.done).length;
+          toast("Quest reopened · XP already earned stays yours");
+        }
+        save();
+      }
+      function openModal() {
+        $("#modal").classList.add("open");
+        $("#goal-title").focus();
+      }
+      $("#add-goal").onclick = openModal;
+      $("#cancel").onclick = () => $("#modal").classList.remove("open");
+      $("#modal").onclick = (e) => {
+        if (e.target === $("#modal")) $("#modal").classList.remove("open");
+      };
+      $("#goal-form").onsubmit = (e) => {
+        e.preventDefault();
+        let name = $("#goal-title").value.trim();
+        if (!name) return;
+        let cat = $("#goal-category").value;
+        let icons = {
+          Learning: "文",
+          Fitness: "↗",
+          Career: "✦",
+          Wellbeing: "♡",
+          Creative: "✎",
+          "Personal Growth": "◈",
+        };
+        state.goals.push({
+          name,
+          cat,
+          pct: 0,
+          icon: icons[cat] || "✦",
+          color: "#bd9aff",
+        });
+        save();
+        $("#modal").classList.remove("open");
+        e.target.reset();
+        toast("Goal added to your journey");
+      };
+      $("#notify").onclick = () =>
+        toast("You’re all caught up with your journey.");
+      $("#goals-link").onclick = () => toast("Showing all active goals");
+      $("#quest-filter").onclick = () => toast("Showing today’s quests");
+      document.querySelectorAll(".nav button").forEach(
+        (b) =>
+          (b.onclick = () => {
+            document
+              .querySelectorAll(".nav button")
+              .forEach((x) => x.classList.remove("active"));
+            b.classList.add("active");
+            $("#sidebar").classList.remove("open");
+            if (b.dataset.page !== "Dashboard")
+              toast(`${b.dataset.page} view selected`);
+          }),
+      );
+      $("#menu").onclick = () => $("#sidebar").classList.toggle("open");
+      document.addEventListener("click", (e) => {
+        if (
+          innerWidth < 760 &&
+          $("#sidebar").classList.contains("open") &&
+          !$("#sidebar").contains(e.target) &&
+          e.target !== $("#menu")
+        )
+          $("#sidebar").classList.remove("open");
+      });
+      $("#today").textContent = new Intl.DateTimeFormat(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      })
+        .format(new Date())
+        .toUpperCase();
+      render();
+    </script>
+    <script>
+      // Lightweight single-page app layer: keep the dashboard layout as the home view
+      // and render the other navigation destinations from the same persistent state.
+      (() => {
+        const main = document.querySelector(".main"),
+          top = main.querySelector(".top"),
+          host = document.createElement("div");
+        host.id = "pageview";
+        host.className = "pageview";
+        const originals = [...main.children].filter((n) => n !== top);
+        originals.forEach((n) => host.append(n));
+        main.append(host);
+        const dashboard = host.innerHTML;
+        let current = "Dashboard";
+        const esc2 = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[c],
+          );
+        function goalsPage() {
+          return `<h1>My Goals</h1><p class="intro">Turn your biggest ambitions into a clear path forward.</p><div class="tools"><button class="primary" data-action="newgoal">＋ New goal</button><input id="goal-search" placeholder="Search goals…"><select id="goal-sort"><option value="default">Sort: recently added</option><option value="progress">Sort: most progress</option><option value="name">Sort: name</option></select></div><div class="card" id="goal-list"></div>`;
+        }
+        function paintGoals() {
+          let arr = [...state.goals],
+            sort = document.querySelector("#goal-sort")?.value || "default",
+            query = (
+              document.querySelector("#goal-search")?.value || ""
+            ).toLowerCase();
+          arr = arr.filter(
+            (g) =>
+              g.name.toLowerCase().includes(query) ||
+              g.cat.toLowerCase().includes(query),
+          );
+          if (sort === "progress") arr.sort((a, b) => b.pct - a.pct);
+          if (sort === "name") arr.sort((a, b) => a.name.localeCompare(b.name));
+          let el = document.querySelector("#goal-list");
+          if (!el) return;
+          el.innerHTML = arr.length
+            ? arr
+                .map(
+                  (g) =>
+                    `<div class="rowline"><div class="goalicon">${esc2(g.icon)}</div><div class="fill"><strong>${esc2(g.name)}</strong><small style="display:block;color:#858ba7;margin-top:4px">${esc2(g.cat)} · ${g.pct}% complete</small><div class="bar" style="margin-top:9px"><i style="width:${g.pct}%"></i></div></div><button class="delete" data-delgoal="${state.goals.indexOf(g)}">Remove</button></div>`,
+                )
+                .join("")
+            : '<p style="color:#959bb5;padding:12px">No goals match. Create one to start your journey.</p>';
+          el.querySelectorAll("[data-delgoal]").forEach(
+            (b) =>
+              (b.onclick = () => {
+                state.goals.splice(+b.dataset.delgoal, 1);
+                save();
+                paintGoals();
+                toast("Goal removed");
+              }),
+          );
+        }
+        function questsPage() {
+          return `<h1>Quest Board</h1><p class="intro">Every completed mission builds momentum. Choose your next move.</p><div class="tools"><button class="primary" data-action="newquest">＋ Add quest</button><select id="qfilter"><option value="all">All quests</option><option value="active">Active</option><option value="done">Completed</option></select></div><div class="card" id="quest-list"></div>`;
+        }
+        function paintQuests() {
+          let el = document.querySelector("#quest-list");
+          if (!el) return;
+          let f = document.querySelector("#qfilter")?.value || "all",
+            qs = state.quests
+              .map((q, i) => ({ ...q, i }))
+              .filter((q) => f === "all" || (f === "done" ? q.done : !q.done));
+          el.innerHTML = qs.length
+            ? qs
+                .map(
+                  (q) =>
+                    `<div class="rowline"><button class="check ${q.done ? "done" : ""}" data-toggle="${q.i}" aria-label="Toggle quest"><svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="2"><path d="m3 8 3 3 7-7"/></svg></button><div class="fill"><strong>${esc2(q.name)}</strong><small style="display:block;color:#858ba7;margin-top:4px">${esc2(q.meta)}</small></div><span class="reward">✦ ${q.xp} XP</span></div>`,
+                )
+                .join("")
+            : '<p style="color:#959bb5;padding:12px">Nothing here yet.</p>';
+          el.querySelectorAll("[data-toggle]").forEach(
+            (b) => (b.onclick = () => toggle(+b.dataset.toggle)),
+          );
+        }
+        function progressPage() {
+          const weeklyXP = Object.values(state.xpHistory || {}).reduce(
+            (total, amount) => total + Math.max(0, Number(amount) || 0),
+            0,
+          );
+          return `<h1>Progress</h1><p class="intro">A clear look at the work you’ve put in and the levels ahead.</p><div class="stats"><div class="stat"><div class="stathead">TOTAL EXPERIENCE</div><div class="statnum">${state.xp.toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">CURRENT LEVEL</div><div class="statnum">${state.level}</div></div><div class="stat"><div class="stathead">TASKS COMPLETED</div><div class="statnum">${state.questsDone}</div></div><div class="stat"><div class="stathead">ACTIVE GOALS</div><div class="statnum">${state.goals.length}</div></div></div><div class="card"><div class="cardhead"><div><h3>XP activity</h3><p>Experience earned from your completed work</p></div><span class="reward">+${weeklyXP.toLocaleString()} XP</span></div>${weeklyXP ? '<div class="chartbox"></div>' : '<div class="empty">Your XP activity will appear here as you complete tasks and make progress.</div>'}</div><div class="card"><div class="cardhead"><h3>Goal momentum</h3></div>${state.goals.map((g) => `<div class="goal"><div class="goalrow"><div class="goalicon">${esc2(g.icon)}</div><div class="goalname"><strong>${esc2(g.name)}</strong><small>${esc2(g.cat)} · ${g.type === "side" ? "Side quest" : "Daily goal"}</small></div><span class="goalpercent">${g.pct}%</span></div><div class="bar"><i style="width:${g.pct}%"></i></div></div>`).join("") || '<p class="intro">Add a goal to track your momentum.</p>'}</div>`;
+        }
+        function achievementsPage() {
+          let achieved = [
+            ["Unbreakable", "Reach a 7-day streak", state.bestStreak >= 7, "♨"],
+            ["First Awakening", "Reach level 10", state.level >= 10, "✦"],
+            ["Quest Starter", "Complete your first task", state.questsDone > 0, "◈"],
+            ["Goal Setter", "Create your first goal", state.goals.length > 0, "◎"],
+          ];
+          return `<h1>Achievements</h1><p class="intro">Milestones earned through consistency, courage, and follow-through.</p><div class="pro-grid">${achieved.map((a) => `<div class="card" style="opacity:${a[2] ? 1 : 0.58}"><div class="rowline"><div class="achicon">${a[3]}</div><div class="fill"><strong>${a[0]}</strong><small style="display:block;color:#858ba7;margin-top:4px">${a[1]}</small></div><span class="tag">${a[2] ? "UNLOCKED" : "LOCKED"}</span></div></div>`).join("")}</div>`;
+        }
+        function settingsPage() {
+          return `<h1>Settings</h1><p class="intro">Tune your personal system to support the way you work.</p><div class="card"><div class="cardhead"><h3>Preferences</h3></div><div class="settingrow"><div><strong>Daily reminder</strong><small style="display:block;color:#858ba7;margin-top:4px">A gentle nudge to check in with your quests</small></div><button class="switch on" data-switch></button></div><div class="settingrow"><div><strong>Level-up effects</strong><small style="display:block;color:#858ba7;margin-top:4px">Show celebratory feedback when you level up</small></div><button class="switch on" data-switch></button></div><div class="settingrow"><div><strong>Reduced motion</strong><small style="display:block;color:#858ba7;margin-top:4px">Use simpler transitions throughout the dashboard</small></div><button class="switch" data-switch></button></div></div><div class="card"><div class="cardhead"><h3>Your profile</h3></div><div class="rowline"><div class="avatar">AS</div><div class="fill"><strong>Hunter</strong><small style="display:block;color:#858ba7;margin-top:4px">Shadow Hunter · Level ${state.level}</small></div><button class="secondary" id="edit-profile">Edit profile</button></div></div><div class="card"><div class="cardhead"><h3>Cloud data</h3></div><p class="intro" style="margin:0 0 12px">Your goals and progress are saved securely in your Supabase account.</p><button class="delete" id="reset-data">Reset my progress</button></div>`;
+        }
+        function renderPage(name) {
+          current = name;
+          let views = {
+            Dashboard: dashboard,
+            "My Goals": goalsPage(),
+            "Quest Board": questsPage(),
+            Progress: progressPage(),
+            Achievements: achievementsPage(),
+            Settings: settingsPage(),
+          };
+          host.innerHTML = views[name] || dashboard;
+          if (name === "My Goals") {
+            paintGoals();
+            document.querySelector("#goal-search").oninput = paintGoals;
+            document.querySelector("#goal-sort").onchange = paintGoals;
+          }
+          if (name === "Quest Board") {
+            paintQuests();
+            document.querySelector("#qfilter").onchange = paintQuests;
+          }
+          if (name === "Settings") {
+            document
+              .querySelectorAll("[data-switch]")
+              .forEach((b) => (b.onclick = () => b.classList.toggle("on")));
+            document.querySelector("#edit-profile").onclick = () =>
+              toast("Profile editor is ready for your account connection");
+            document.querySelector("#reset-data").onclick = () => {
+              if (confirm("Reset all goals, tasks, and progress in your Supabase account?")) {
+                state = { ...initial };
+                save();
+                renderPage("Dashboard");
+              }
+            };
+          }
+          if (name === "Dashboard")
+            host.querySelector("#add-goal").onclick = openModal;
+          top.querySelector(".crumb").innerHTML =
+            `WORKSPACE&nbsp; / &nbsp;<b style="color:#d4c6f7">${name.toUpperCase()}</b>`;
+        }
+        document
+          .querySelectorAll(".nav button[data-page]")
+          .forEach((b) =>
+            b.addEventListener("click", () => renderPage(b.dataset.page)),
+          );
+        host.addEventListener("click", (e) => {
+          if (e.target.closest('[data-action="newgoal"]')) openModal();
+          if (e.target.closest('[data-action="newquest"]')) {
+            let name = prompt("What is your new quest?");
+            if (name?.trim()) {
+              state.quests.push({
+                name: name.trim(),
+                meta: "Personal quest · Added just now",
+                xp: 50,
+                done: false,
+              });
+              save();
+              renderPage("Quest Board");
+              toast("Quest added to your board");
+            }
+          }
+        });
+        renderPage("Dashboard");
+      })();
+    </script>
+    <link rel="stylesheet" href="app-enhancements.css?v=ai-quest-dashboard-loop-4" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js?v=supabase-auth-3"></script>
+    <script src="app-enhancements.js?v=quest-provider-ui-2"></script>
+  </body>
+</html>
