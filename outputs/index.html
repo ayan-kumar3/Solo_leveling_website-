@@ -1339,7 +1339,7 @@
                   <button class="linkbtn">THIS WEEK⌄</button>
                 </div>
                 <div class="chartbox">
-                  <div class="empty">Your XP activity will appear here as you complete tasks.</div>
+                  <div class="empty">Your XP activity will appear here as you complete quests or check in daily.</div>
                 </div>
               </div>
               <div class="card">
@@ -1430,6 +1430,7 @@
               <option value="daily">Daily goal</option>
               <option value="side">Side quest</option>
             </select>
+            <small>Gemini/Groq difficulty and XP estimates are available when you add a quest in Quest Board.</small>
           </div>
           <div class="field">
             <label for="goal-target">TARGET DATE</label
@@ -1732,7 +1733,7 @@
             (total, amount) => total + Math.max(0, Number(amount) || 0),
             0,
           );
-          return `<h1>Progress</h1><p class="intro">A clear look at the work you’ve put in and the levels ahead.</p><div class="stats"><div class="stat"><div class="stathead">TOTAL EXPERIENCE</div><div class="statnum">${state.xp.toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">CURRENT LEVEL</div><div class="statnum">${state.level}</div></div><div class="stat"><div class="stathead">TASKS COMPLETED</div><div class="statnum">${state.questsDone}</div></div><div class="stat"><div class="stathead">ACTIVE GOALS</div><div class="statnum">${state.goals.length}</div></div>          </div><div class="card"><div class="cardhead"><div><h3>XP activity</h3><p>Experience earned from your completed work</p></div><span class="reward">+${weeklyXP.toLocaleString()} XP</span></div>${weeklyXP ? '<div class="chartbox"></div>' : '<div class="empty">Your XP activity will appear here when you complete daily or side quests.</div>'}</div><div class="card"><div class="cardhead"><h3>Goal momentum</h3></div>${state.goals.map((g) => `<div class="goal"><div class="goalrow"><div class="goalicon">${esc2(g.icon)}</div><div class="goalname"><strong>${esc2(g.name)}</strong><small>${esc2(g.cat)} · ${g.type === "side" ? "Side quest" : "Daily goal"}</small></div><span class="goalpercent">${g.pct}%</span></div><div class="bar"><i style="width:${g.pct}%"></i></div></div>`).join("") || '<p class="intro">Add a goal to track your momentum.</p>'}</div>`;
+          return `<h1>Progress</h1><p class="intro">A clear look at the work you’ve put in and the levels ahead.</p><div class="stats"><div class="stat"><div class="stathead">TOTAL EXPERIENCE</div><div class="statnum">${state.xp.toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">CURRENT LEVEL</div><div class="statnum">${state.level}</div></div><div class="stat"><div class="stathead">TASKS COMPLETED</div><div class="statnum">${state.questsDone}</div></div><div class="stat"><div class="stathead">ACTIVE GOALS</div><div class="statnum">${state.goals.length}</div></div>          </div><div class="card"><div class="cardhead"><div><h3>XP activity</h3><p>Experience earned from your completed work</p></div><span class="reward">+${weeklyXP.toLocaleString()} XP</span></div>${weeklyXP ? '<div class="chartbox"></div>' : '<div class="empty">Your XP activity will appear here as you complete quests or check in daily.</div>'}</div><div class="card"><div class="cardhead"><h3>Goal momentum</h3></div>${state.goals.map((g) => `<div class="goal"><div class="goalrow"><div class="goalicon">${esc2(g.icon)}</div><div class="goalname"><strong>${esc2(g.name)}</strong><small>${esc2(g.cat)} · ${g.type === "side" ? "Side quest" : "Daily goal"}</small></div><span class="goalpercent">${g.pct}%</span></div><div class="bar"><i style="width:${g.pct}%"></i></div></div>`).join("") || '<p class="intro">Add a goal to track your momentum.</p>'}</div>`;
         }
         function achievementsPage() {
           let achieved = [

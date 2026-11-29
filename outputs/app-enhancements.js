@@ -460,7 +460,7 @@
     }
     persist();
   }
-  function awardQuestXP(n) {
+  function awardXP(n) {
     n = Math.round(+n || 0);
     state.xp = Math.max(0, (state.xp || 0) + n);
     state.xpBalance = Math.max(0, state.xpBalance + n);
@@ -504,7 +504,7 @@
       );
       quest.rewarded = quest.questType !== "daily";
       quest.earnedXP = earned;
-      awardQuestXP(earned);
+      awardXP(earned);
       feed(
         (quest.questType === "daily" ? "Daily quest cleared: " : "Quest cleared: ") +
           quest.name +
@@ -601,9 +601,9 @@
             <div class="goalicon tool-icon-purple">✦</div>
             <div class="tool-copy">
               <strong>Daily check-in</strong>
-              <small>Show up for yourself and keep your daily rhythm.</small>
+              <small>Check in once each day to earn +10 XP.</small>
             </div>
-            <button class="primary" id="checkin-button">Daily check-in</button>
+            <button class="primary" id="checkin-button">Check in · +10 XP</button>
           </div>
           <div class="card daily-tool-card" id="focus-card">
             <div class="goalicon tool-icon-cyan">◷</div>
@@ -652,16 +652,16 @@
     if (c) {
       let done = state.checkinDate === dayKey();
       c.disabled = done;
-      c.textContent = done ? "Checked in ✓" : "Daily check-in";
+      c.textContent = done ? "Checked in ✓" : "Check in · +10 XP";
       c.classList.toggle("secondary", done);
       c.onclick = () => {
         if (state.checkinDate === dayKey()) return;
         state.checkinDate = dayKey();
         state.checkinsCount = (state.checkinsCount || 0) + 1;
-        markActiveDay();
-        feed("Daily check-in completed");
+        awardXP(10);
+        feed("Daily check-in · +10 XP");
         route("Dashboard", false);
-        toast("Daily check-in complete");
+        toast("Check-in complete · +10 XP");
       };
     }
     let sel = $("#focus-length", host),
@@ -999,7 +999,7 @@
               state.goals.length,
           )
         : 0;
-    return `<h1>Progress</h1><p class="intro">XP comes only from completed quests. Each level requires 25% more XP than the last.</p><div class="stats"><div class="stat"><div class="stathead">LIFETIME EXPERIENCE</div><div class="statnum">${(state.xp || 0).toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">XP RESERVE</div><div class="statnum">${(state.xpBalance || 0).toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">CURRENT LEVEL</div><div class="statnum">${state.level}</div></div><div class="stat"><div class="stathead">QUEST COMPLETION</div><div class="statnum">${done}<small> / ${all}</small></div></div><div class="stat"><div class="stathead">AVG. GOAL PROGRESS</div><div class="statnum">${avg}<small>%</small></div></div></div><div class="pro-grid"><div class="card"><div class="cardhead"><div><h3>Weekly experience</h3><p>Recent XP activity</p></div></div><div class="chartbox"></div></div><div class="card"><div class="cardhead"><div><h3>Goal progress</h3><p>One step at a time</p></div></div>${state.goals.map((g) => `<div class="goal"><div class="goalrow">${badgeIcon(g)}<div class="goalname"><strong>${esc(g.name)}</strong><small>${esc(g.cat)} · ${g.type === "side" ? "Side quest" : "Daily goal"}</small></div><span class="goalpercent">${g.pct}%</span></div><div class="bar"><i style="width:${Math.min(g.pct, 100)}%"></i></div></div>`).join("") || '<div class="empty">Add a goal to begin tracking progress.</div>'}</div></div><div class="card"><div class="cardhead"><h3>Recent activity</h3></div>${
+    return `<h1>Progress</h1><p class="intro">Earn XP by completing quests and checking in daily. Each level requires 25% more XP than the last.</p><div class="stats"><div class="stat"><div class="stathead">LIFETIME EXPERIENCE</div><div class="statnum">${(state.xp || 0).toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">XP RESERVE</div><div class="statnum">${(state.xpBalance || 0).toLocaleString()}<small>XP</small></div></div><div class="stat"><div class="stathead">CURRENT LEVEL</div><div class="statnum">${state.level}</div></div><div class="stat"><div class="stathead">QUEST COMPLETION</div><div class="statnum">${done}<small> / ${all}</small></div></div><div class="stat"><div class="stathead">AVG. GOAL PROGRESS</div><div class="statnum">${avg}<small>%</small></div></div></div><div class="pro-grid"><div class="card"><div class="cardhead"><div><h3>Weekly experience</h3><p>Recent XP activity</p></div></div><div class="chartbox"></div></div><div class="card"><div class="cardhead"><div><h3>Goal progress</h3><p>One step at a time</p></div></div>${state.goals.map((g) => `<div class="goal"><div class="goalrow">${badgeIcon(g)}<div class="goalname"><strong>${esc(g.name)}</strong><small>${esc(g.cat)} · ${g.type === "side" ? "Side quest" : "Daily goal"}</small></div><span class="goalpercent">${g.pct}%</span></div><div class="bar"><i style="width:${Math.min(g.pct, 100)}%"></i></div></div>`).join("") || '<div class="empty">Add a goal to begin tracking progress.</div>'}</div></div><div class="card"><div class="cardhead"><h3>Recent activity</h3></div>${
       (db().activity || [])
         .slice(0, 6)
         .map(
@@ -3176,10 +3176,10 @@
         if (state.checkinDate === dayKey()) return;
         state.checkinDate = dayKey();
         state.checkinsCount = (state.checkinsCount || 0) + 1;
-        markActiveDay();
-        feed("Daily check-in completed");
+        awardXP(10);
+        feed("Daily check-in · +10 XP");
         draw();
-        toast("Daily check-in complete");
+        toast("Check-in complete · +10 XP");
         return;
       }
       let fs = e.target.closest("#focus-start");
